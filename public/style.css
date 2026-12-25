@@ -59,3 +59,5 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;background:rad
 #lobby .side>.row:last-child{position:sticky;bottom:calc(var(--b)*-1);background:var(--paper);padding:6px 0 var(--b);margin-bottom:calc(var(--b)*-1)}
 #banner{left:calc((100vw - 190px)/2);max-width:calc(100vw - 545px)}
 @media(max-width:780px){#banner{top:62px;left:50%;max-width:calc(100vw - 380px)}#tools button{min-width:0;padding:4px 9px 0}}
+@media(max-height:350px){.modes small{display:none}.modes button{padding:9px 10px 5px}}
+@media(max-height:350px){#lobby .side{gap:7px;padding-top:9px}.join svg{width:74px!important;height:74px!important}.code{font-size:32px;padding-top:4px}.chars img{aspect-ratio:1.35}.who{flex-wrap:nowrap;gap:4px}.who span{flex:0 1 auto;min-width:0;padding:4px 8px 1px;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lot{padding:7px 16px 4px}.stand .clock{width:56px;height:56px}.now img{width:42px;height:42px}.now strong{font-size:30px}.raise+.row .btn{min-height:44px}}
