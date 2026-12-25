@@ -1,0 +1,22 @@
+{
+  "name": "al-monopoly",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test --test-timeout=60000",
+    "build": "node scripts/build.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@fontsource/el-messiri": "^6.0.0",
+    "cannon-es": "^0.20.0",
+    "pg": "^8.23.1",
+    "qrcode-generator": "^2.0.4",
+    "three": "^0.188.0",
+    "ws": "^8.23.4"
+  }
+}

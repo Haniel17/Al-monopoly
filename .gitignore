@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vercel/
+.env*
+look-preview/
+.impeccable/
+__pycache__/
+.DS_Store

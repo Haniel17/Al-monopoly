@@ -1,0 +1,84 @@
+# ---------- Sultan Qaboos Grand Mosque (metres, then scaled) ----------
+q = Build()
+G = T((-5.75,6.2,.12)) @ S((.0262,.0262,.0262,1))
+def merlons(a, b, z, M, step=3.0, k=1.0):
+    a,b=Vector(a),Vector(b); L=(b-a).length; n=max(1,round(L/step)); ang=math.atan2(b.y-a.y,b.x-a.x)
+    for i in range(n):
+        p=a.lerp(b,(i+.5)/n); q.shape([[(x*k,y*k) for x,y in MERLON]], .8, "stone2", M@T((p.x,p.y,z))@R(ang,4,'Z'))
+def ring(cx,cy,hx,hy,z,M,step=3.0,k=1.0):
+    c=[(cx-hx,cy-hy),(cx+hx,cy-hy),(cx+hx,cy+hy),(cx-hx,cy+hy)]
+    for i in range(4): merlons(c[i],c[(i+1)%4],z,M,step,k)
+def finial(z,k,M):
+    q.lathe([(.35*k,z),(.35*k,z+.8*k),(1.0*k,z+1.6*k),(.3*k,z+2.4*k),(.72*k,z+3.0*k),(.22*k,z+3.7*k),(.45*k,z+4.2*k),(.12*k,z+4.8*k),(0,z+7.2*k)],10,"gold",M)
+def minaret(x,y,H,W):
+    M=G@T((x,y,0)); h=lambda f:f*H; w=W
+    q.box((0,0,0),(w*1.25,w*1.25,h(.03)),"stone2",M); q.box((0,0,h(.03)),(w,w,h(.27)),"stone",M)
+    for k in range(4):
+        A=M@R(k*math.pi/2,4,'Z')
+        q.shape([[(-w*.42,h(.045)),(w*.42,h(.045)),(w*.42,h(.285)),(-w*.42,h(.285))],arch(0,w*.46,h(.07),h(.21),h(.26))],w*.07,"stone2",A@T((0,-w*.52,0)))
+        q.shape([arch(0,w*.46,h(.07),h(.21),h(.26))],w*.03,"recess",A@T((0,-w*.5,0)))
+    q.box((0,0,h(.30)),(w*1.16,w*1.16,h(.012)),"stone2",M); ring(0,0,w*.53,w*.53,h(.312),M,w/5,w/10)
+    r=w*.44; o=math.pi/8
+    q.lathe([(r,h(.30)),(r,h(.58)),(r*1.1,h(.585)),(r*1.1,h(.595)),(r*1.28,h(.61)),(r*1.28,h(.617)),(r*1.52,h(.635)),(r*1.52,h(.645)),(r*1.52,h(.668)),(r*1.42,h(.668)),(r*1.42,h(.645)),(0,h(.645))],8,"stone",M,False,o)
+    for k in range(8):
+        A=M@R(k*math.pi/4,4,'Z')
+        q.shape([arch(0,r*.42,h(.33),h(.52),h(.555))],r*.05,"recess",A@T((0,-r*.925,0)))
+    r2=w*.31
+    q.lathe([(r2,h(.645)),(r2,h(.80)),(r2*1.12,h(.803)),(r2*1.12,h(.812)),(r2*1.4,h(.825)),(r2*1.4,h(.845)),(r2*1.3,h(.845)),(r2*1.3,h(.832)),(0,h(.832))],16,"stone2",M)
+    for k in range(8):
+        a=k*math.pi/4; q.lathe([(r2*.13,h(.83)),(r2*.13,h(.885))],6,"stone2",M@T((r2*.78*math.cos(a),r2*.78*math.sin(a),0)))
+    q.lathe([(r2*.5,h(.83)),(r2*.5,h(.885))],10,"recess",M)
+    q.lathe([(0,h(.885)),(r2*1.05,h(.885)),(r2*1.05,h(.897)),(r2*.8,h(.9))],16,"stone2",M)
+    q.lathe(smooth_prof([(r2*.8,h(.898)),(r2*.95,h(.915)),(r2*.72,h(.938)),(r2*.25,h(.955)),(0,h(.968))]),16,"gold",M)
+    finial(h(.962),w*.10,M)
+def arcade(p0,p1,H=10.5,d=9,bay=6.4):
+    p0,p1=Vector(p0),Vector(p1); L=(p1-p0).length; n=round(L/bay); b=L/n; ang=math.atan2(p1.y-p0.y,p1.x-p0.x)
+    M=G@T((p0.x,p0.y,0))@R(ang,4,'Z')
+    holes=[arch(b*(i+.5),b*.68,.9,5.2,8.2,5) for i in range(n)]
+    for yy in (-d/2,d/2): q.shape([[(0,0),(L,0),(L,H),(0,H)]]+holes,1.3,"stone",M@T((0,yy,0)))
+    q.box((L/2,0,H-.6),(L+1,d+2,.9),"stone2",M); q.box((L/2,0,0),(L,d+1,.8),"marble",M)
+    for yy in (-d/2-.7,d/2+.7): merlons((0,yy),(L,yy),H+.3,M,2.4,.72)
+
+q.box((0,0,-1.6),(182,140,2.0),"marble",G); q.box((0,0,-2.4),(187,145,1.6),"stone2",G)
+arcade((-81,-63),(-7,-63)); arcade((7,-63),(81,-63)); arcade((-81,63),(81,63))
+arcade((85,-58),(85,58)); arcade((-85,-58),(-85,58))
+for sx in (-1,1):
+    for sy in (-1,1): minaret(85*sx,63*sy,47,8.5)
+minaret(0,-63,92,13)
+# prayer hall
+HC=G@T((0,14,0)); hh=20
+q.box((0,0,0),(86,86,1.2),"marble",HC); q.box((0,0,1.0),(82,82,1.0),"stone2",HC); q.box((0,0,1.5),(70,70,hh-2),"recess",HC)
+for k in range(4):
+    A=HC@R(k*math.pi/2,4,'Z')
+    xs=[-29.5,-21.5,-13.5,13.5,21.5,29.5]
+    q.shape([[(-36,1.5),(36,1.5),(36,hh),(-36,hh)]]+[arch(x,5.4,3,10.5,14.5) for x in xs],1.6,"stone",A@T((0,-36.2,0)))
+    for x in xs:
+        q.shape([arch(x,5.4,3,10.5,14.5),arch(x,3.6,4.4,9.6,12.4)],.5,"stone2",A@T((0,-35.5,0)))
+        for dz in (6,8): q.box((x,-35.4,dz),(3.6,.3,.35),"stone2",A)
+        q.box((x,-35.4,4.4),(.35,.3,7),"stone2",A)
+        q.shape([[(x-2.7,16.3),(x+2.7,16.3),(x+2.7,18.2),(x-2.7,18.2)]],.4,"tile",A@T((0,-37.0,0)))
+    # portal
+    q.shape([[(-9.5,1.2),(9.5,1.2),(9.5,28),(-9.5,28)],arch(0,11,1.5,15,22.5)],6,"stone2",A@T((0,-37.5,0)))
+    q.shape([arch(0,11,1.5,15,22.5),arch(0,7.6,1.5,12.5,17.8)],1,"tile",A@T((0,-36.9,0)))
+    q.shape([arch(0,7.6,1.5,12.5,17.8),arch(0,4.6,1.5,8,11)],.8,"gold",A@T((0,-36.4,0)))
+    q.shape([[(-8.4,24.2),(8.4,24.2),(8.4,26.4),(-8.4,26.4)]],.5,"tile",A@T((0,-40.6,0)))
+    merlons((-9.5,-40.2),(9.5,-40.2),28,A,2.6,.85)
+    for i in range(4): q.box((0,-42-i*1.1,0),(15-i*.1,1.2,1.2-i*.28),"marble",A)
+    q.box((36.5,-36.5,1),(6.5,6.5,hh+2.5),"stone2",A); ring(36.5,-36.5,3,3,hh+3.4,A,2.1,.7)
+    q.lathe(smooth_prof([(2.4,hh+3.4),(2.7,hh+4.8),(1.9,hh+6.8),(0,hh+8.6)]),16,"stone2",A@T((36.5,-36.5,0)))
+q.box((0,0,hh-1),(75,75,1.6),"stone2",HC); ring(0,0,37,37,hh+.6,HC)
+q.box((0,0,hh),(47,47,6.5),"stone",HC); q.box((0,0,hh+6),(49,49,1),"stone2",HC); ring(0,0,24,24,hh+7,HC,2.8,.9)
+z=hh+6.5
+q.lathe([(18.6,z),(18.6,z+1.5),(17,z+1.6),(17,z+9),(18.2,z+9.4),(18.2,z+10.6),(16.6,z+10.8)],48,"stone",HC)
+for k in range(24):
+    A=HC@R(k*math.tau/24,4,'Z'); q.shape([arch(0,2.7,z+2.6,z+5.8,z+7.8)],.5,"tile",A@T((0,-17.0,0))); q.shape([arch(0,3.5,z+2.2,z+6,z+8.5),arch(0,2.7,z+2.6,z+5.8,z+7.8)],.8,"stone2",A@T((0,-17.05,0)))
+z+=10.7
+DP=[(16.2,0),(17.7,3.5),(17.8,7.5),(15.9,12.5),(11.6,17.4),(6.2,21.0),(2.0,23.6),(0,25.2)]
+q.lathe([(r*.955,z+h*.965) for r,h in smooth_prof(DP,4)],48,"bronze",HC)
+prof=smooth_prof(DP,3)[:-2]; b=bmesh.new(); seg=30; rows=[]
+for j,(r,h) in enumerate(prof): rows.append([b.verts.new((r*math.cos((i+(j%2)/2)*math.tau/seg),r*math.sin((i+(j%2)/2)*math.tau/seg),z+h)) for i in range(seg)])
+for j in range(len(rows)-2):
+    for i in range(seg):
+        o=j%2; m=rows[j+1]; b.faces.new((rows[j][i],m[(i+o)%seg],rows[j+2][i],m[(i+o-1)%seg]))
+bmesh.ops.wireframe(b,faces=b.faces[:],thickness=.42,offset=0,use_replace=True,use_boundary=True,use_even_offset=False,use_relative_offset=False)
+q.take(b,HC,"gold"); q.lathe([(16.9,z-.2),(17.4,z+.3),(16.9,z+.9)],48,"gold",HC); finial(z+24.2,1.35,HC)

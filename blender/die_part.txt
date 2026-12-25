@@ -1,0 +1,18 @@
+b=bmesh.new(); bmesh.ops.create_cube(b,size=.44); bmesh.ops.bevel(b,geom=b.edges[:]+b.verts[:],offset=.062,segments=6,affect='EDGES',profile=.5)
+for f in b.faces: f.smooth=True
+def pips(n,M):
+    o=.115; C={1:[(0,0)],2:[(-o,-o),(o,o)],3:[(-o,-o),(0,0),(o,o)],4:[(-o,-o),(o,o),(-o,o),(o,-o)]}
+    C[5]=C[4]+[(0,0)]; C[6]=C[4]+[(-o,0),(o,0)]
+    for x,y in C[n]:
+        r=.066 if n==1 else .043
+        def add(verts,faces,mi):
+            vs=[b.verts.new(M@T((x,y,.22))@Vector(v)) for v in verts]
+            for fc in faces: f=b.faces.new([vs[i] for i in fc]); f.material_index=mi; f.smooth=mi==2
+        k=16; star=[((r*1.42 if i%2==0 else r*1.08)*math.cos(i*math.tau/k),(r*1.42 if i%2==0 else r*1.08)*math.sin(i*math.tau/k),.0012) for i in range(k)]
+        add(star,[list(range(k))],1)
+        vs=[(0,0,.013)]+[(r*c*math.cos(i*math.tau/k),r*c*math.sin(i*math.tau/k),h) for c,h in ((.5,.011),(.85,.006),(1,.0015)) for i in range(k)]
+        fc=[(0,1+i,1+(i+1)%k) for i in range(k)]+[(1+a*k+i,1+(a+1)*k+i,1+(a+1)*k+(i+1)%k,1+a*k+(i+1)%k) for a in (0,1) for i in range(k)]
+        add(vs,fc,2)
+X=lambda a:R(a,4,'X'); Y=lambda a:R(a,4,'Y'); h=math.pi/2
+for n,M in ((1,I),(6,X(math.pi)),(3,Y(h)),(4,Y(-h)),(2,X(h)),(5,X(-h))): pips(n,M)
+die=mesh_obj("Die",b,[plain("ivory",(.86,.76,.58),.24),plain("studrim",(.55,.32,.09),.3,1),plain("stud",(.10,.004,.008),.16)])
