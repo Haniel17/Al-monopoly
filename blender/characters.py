@@ -37,7 +37,8 @@ def skin(voxel):
         for flip,mask in ((False,A&~B),(True,~A&B)):
             p=np.argwhere(mask); p[:,u]+=1; p[:,v]+=1; o=np.zeros((4,3),int); o[1,u]=o[2,u]=-1; o[2,v]=o[3,v]=-1; q=np.stack([idx[tuple((p+k).T)] for k in o],1); quads.append(q[:,::-1] if flip else q)
     return verts,np.concatenate(quads)
-def build(voxel,scale,paint=None,soft=.55):
+ORB=(10,7)
+def build(voxel,scale,paint=None,soft=.55,tris=None):
     v,f=skin(voxel); D=np.stack([sdf(p,v) for p in prims],1); cols=np.array([p[3] for p in prims],float); w=np.exp(-np.maximum(D-D.min(1,keepdims=True),0)/(voxel*soft)); col=(w@cols)/w.sum(1,keepdims=True)
     near=D.argmin(1)
     if paint is not None: col=paint(v,col,np.array([p[0] for p in prims])[near])
@@ -48,7 +49,7 @@ def build(voxel,scale,paint=None,soft=.55):
     V=[tuple(x) for x in v]; Fc=[tuple(map(int,x)) for x in f]; Cs=[tuple(c) for c in col]; Ws=[{order[i]:float(r[i]) for i in np.nonzero(r)[0]} for r in W]
     for b,kind,a,c in hard:
         bm=bmesh.new()
-        if kind=="orb": bmesh.ops.create_uvsphere(bm,u_segments=10,v_segments=7,radius=1); bmesh.ops.transform(bm,matrix=T(a[0])@S((*(a[1] if isinstance(a[1],tuple) else (a[1],)*3),1)),verts=bm.verts)
+        if kind=="orb": bmesh.ops.create_uvsphere(bm,u_segments=ORB[0],v_segments=ORB[1],radius=1); bmesh.ops.transform(bm,matrix=T(a[0])@S((*(a[1] if isinstance(a[1],tuple) else (a[1],)*3),1)),verts=bm.verts)
         else:
             pts=[Vector(p) for p in a[0]]; rr=[]
             for i,p in enumerate(pts):
@@ -58,9 +59,10 @@ def build(voxel,scale,paint=None,soft=.55):
             bm.faces.new(rr[0][::-1]); bm.faces.new(rr[-1])
         bm.verts.index_update(); o=len(V); V+=[tuple(x.co) for x in bm.verts]; Fc+=[tuple(o+x.index for x in fc.verts) for fc in bm.faces]; Cs+=[tuple(c)]*len(bm.verts); Ws+=[{b:1.0}]*len(bm.verts); bm.free()
     me=bpy.data.meshes.new(NAME); me.from_pydata(V,[],Fc); me.update(); at=me.color_attributes.new("Col","FLOAT_COLOR","POINT"); at.data.foreach_set("color",np.concatenate([np.array(Cs),np.ones((len(Cs),1))],1).ravel()); me.polygons.foreach_set("use_smooth",[True]*len(me.polygons))
+    me.attributes.new("hard","FLOAT","POINT").data.foreach_set("value",[0.0]*len(v)+[1.0]*(len(Cs)-len(v)))
     m=plain(NAME+"_skin",(1,1,1),.72); nt=m.node_tree; vc=nt.nodes.new("ShaderNodeVertexColor"); vc.layer_name="Col"; nt.links.new(vc.outputs[0],next(x for x in nt.nodes if x.type=="BSDF_PRINCIPLED").inputs["Base Color"]); me.materials.append(m)
     ob=bpy.data.objects.new(NAME,me); scene.collection.objects.link(ob)
-    dm=ob.modifiers.new("d","DECIMATE"); dm.ratio=.62
+    dm=ob.modifiers.new("d","DECIMATE"); dm.ratio=min(1,tris/sum(len(p.vertices)-2 for p in me.polygons)) if tris else .62
     arm=bpy.data.armatures.new(NAME+"_rig"); rig=bpy.data.objects.new(NAME+"_rig",arm); scene.collection.objects.link(rig); bpy.context.view_layer.objects.active=rig; bpy.ops.object.mode_set(mode="EDIT")
     for n in order: h,p=bones[n]; e=arm.edit_bones.new(n); e.head=h; e.tail=h+Vector((0,0,.08)); e.roll=0; e.parent=arm.edit_bones.get(p) if p else None
     bpy.ops.object.mode_set(mode="OBJECT")
