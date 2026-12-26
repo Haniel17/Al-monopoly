@@ -14,7 +14,7 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 - **Card pictures** are drawn in `public/icons.js`; each card in `shared/board.js` names one with `art`.
 - **Six characters:** Salim, Maryam, camel, oryx, leopard, green turtle. Modelled, rigged and animated in Blender.
 
-- **The world** is an open city, not a board on a table: a futuristic Omani bay at dusk, drawn in code around the Blender models so it stays small enough for phones. A smart road shows the way, owned plots glow in their owner's colour, and the glow is added in `public/post.js`.
+- **The world** is an open city, not a board on a table: a bay modelled on Muscat in clear daylight, not a futuristic one. Landmarks and town buildings are Blender models made by looking at photos of the real places; no photo is shipped. The town is low and white or sand-coloured below the bare Hajar mountains, with a corniche, a harbour and cars that keep right. Owned places fly a flag in their owner's colour.
 
 ## Turn order
 - Everyone rolls two dice at the start. The highest total is player 1, then 2, 3 and so on; ties roll again among themselves only.

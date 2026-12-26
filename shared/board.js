@@ -1,13 +1,13 @@
 // Layout, prices, rents and building costs follow the classic board; the places are Omani.
 export const GROUPS = {
-  musandam: { name: 'Musandam', color: '#c07a42', house: 50 },
-  east: { name: 'Eastern Oman', color: '#4fc3f0', house: 50 },
-  dhahirah: { name: 'Dhahirah & Buraimi', color: '#ee62b0', house: 100 },
-  shopping: { name: 'Muscat Shopping', color: '#ff8a2a', house: 100 },
-  dhofar: { name: 'Dhofar', color: '#ff4f45', house: 150 },
-  batinah: { name: 'Batinah', color: '#f5c52a', house: 150 },
-  dakhiliyah: { name: 'Dakhiliyah', color: '#3cc476', house: 200 },
-  muscat: { name: 'Muscat', color: '#5b80ff', house: 200 },
+  musandam: { name: 'Musandam', color: '#80502c', house: 50 },
+  east: { name: 'Eastern Oman', color: '#2a7aa1', house: 50 },
+  dhahirah: { name: 'Dhahirah & Buraimi', color: '#b8487f', house: 100 },
+  shopping: { name: 'Muscat Shopping', color: '#bb5a12', house: 100 },
+  dhofar: { name: 'Dhofar', color: '#b92e28', house: 150 },
+  batinah: { name: 'Batinah', color: '#946c08', house: 150 },
+  dakhiliyah: { name: 'Dakhiliyah', color: '#2c8250', house: 200 },
+  muscat: { name: 'Muscat', color: '#2b4f9e', house: 200 },
 };
 // price: rent alone, with 1 to 4 houses, with a hotel
 const RENT = {
@@ -19,7 +19,7 @@ const RENT = {
 const place = (name, ar, group, price, landmark, rent = RENT[price]) => ({ type: 'place', name, ar, group, price, landmark, mortgage: price / 2, rent });
 const school = (name, ar) => ({ type: 'school', name, ar, price: 200, mortgage: 100, landmark: 'School fees rise with every school you own' });
 const util = (name, ar, landmark) => ({ type: 'util', name, ar, price: 150, mortgage: 75, landmark });
-export const DECKS = { chance: { name: 'Chance', ar: 'حظ', color: '#ff9a3a' }, chest: { name: 'Community Chest', ar: 'صندوق المجتمع', color: '#2fe0c4' } };
+export const DECKS = { chance: { name: 'Chance', ar: 'حظ', color: '#b9540f' }, chest: { name: 'Community Chest', ar: 'صندوق المجتمع', color: '#1f6d6c' } };
 const card = deck => ({ type: 'card', deck, name: DECKS[deck].name, ar: DECKS[deck].ar });
 export const GATE_PAY = 200, FORT = 10, BAIL = 50, START_CASH = 1500, HOUSES = 32, HOTELS = 12;
 export const BOARD = [
@@ -111,5 +111,5 @@ export const CHARACTERS = [
   { id: 'salim', name: 'Salim' }, { id: 'maryam', name: 'Maryam' }, { id: 'camel', name: 'Camel' },
   { id: 'oryx', name: 'Oryx' }, { id: 'leopard', name: 'Leopard' }, { id: 'turtle', name: 'Turtle' },
 ];
-export const COLORS = ['#ff5b52', '#38a4ff', '#ffbf33', '#38d684', '#b07bff', '#ff7fc0'];
+export const COLORS = ['#cc332b', '#1f74c0', '#9c6903', '#22854f', '#7d42a6', '#c23f72'];
 export const CASH_SUPPLY = 20580; // all the money in a classic set; whatever players do not hold is in the bank's vault

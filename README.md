@@ -1,6 +1,6 @@
 # Al Monopoly (المونوبولي)
 
-A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. The classic rules, played in an open world: a futuristic Omani bay city at dusk, with lit towers, glowing roads and flying traffic. Everyone rolls once at the start to set the turn order, and it stays the same all game.
+A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. The classic rules, played in an open world: a bay city modelled on Muscat, with white houses under bare brown mountains, a corniche, forts, palms and real traffic in clear daylight. Everyone rolls once at the start to set the turn order, and it stays the same all game.
 
 ## Play
 
@@ -27,9 +27,9 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 | Rules | `shared/engine.js` |
 | Rooms, auction clock, away players | `server/rooms.js`, `server/store.js` |
 | Board, dice, camera, characters | `public/world.js` |
-| City, roads, water, trees, bank, traffic, people | `public/land.js` |
-| Coins, beams, rings, holograms, bubbles | `public/fx.js` |
-| Glow and final colour | `public/post.js` |
+| City layout, roads, sea, trees, bank, traffic, people | `public/land.js` |
+| Coins, confetti, dust, labels, bubbles | `public/fx.js` |
+| Light and final colour | `public/post.js` |
 | Screens and buttons | `public/app.js`, `public/style.css` |
 | Buildings and characters | `blender/`, rebuilt with `blender/build.sh` (Blender 5.2) |
 
