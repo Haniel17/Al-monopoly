@@ -44,6 +44,7 @@ export function openRooms(server, store, path) {
       const d = await change(code, d => { const ev = E.act(d.s, id, m.a, rng); if (leaving(d)) vacate(d, id); return ev; });
       if (leaving(d)) { stand(ws); send(ws, { t: 'left' }); } return;
     }
+    if (m.t === 'ping') return send(ws, { t: 'pong' }); // lets a phone notice a dead line
     if (ws.code) return;
     if (m.t === 'back') { const code = String(m.code), d = await store.get(code), id = d?.seats[hash(m.secret)]; return id ? sit(ws, code, id, m.secret) : send(ws, { t: 'gone' }); }
     if (m.t !== 'new' && m.t !== 'join') return;

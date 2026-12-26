@@ -141,7 +141,7 @@ test('800 full random games keep every invariant', () => {
 });
 test('every card has a picture', async () => { const { ICONS } = await import('../public/icons.js'); for (const c of [...CARDS.chance, ...CARDS.chest]) assert.ok(ICONS[c.art], c.text); });
 test('every piece has a model and a portrait, and taking one is exclusive', () => {
-  assert.ok(CHARACTERS.length > 100); assert.equal(new Set(CHARACTERS.map(c => c.id)).size, CHARACTERS.length); assert.deepEqual(Object.keys(KINDS), ['cars', 'animals', 'toys', 'flowers', 'people']);
+  assert.ok(CHARACTERS.length > 100); assert.equal(new Set(CHARACTERS.map(c => c.id)).size, CHARACTERS.length); assert.deepEqual(Object.keys(KINDS), ['cars', 'heroes', 'animals', 'toys', 'flowers', 'people']);
   for (const c of CHARACTERS) { assert.ok(c.name, c.id); for (const x of ['glb', 'webp']) assert.ok(fs.statSync(new URL(`../public/models/pieces/${c.id}.${x}`, import.meta.url)).size > 1000, c.id); }
   const s = E.create('T'); E.join(s, 'a', 'A'); E.join(s, 'b', 'B'); E.act(s, 'a', { type: 'char', char: 'chiron' }); assert.throws(() => E.act(s, 'b', { type: 'char', char: 'chiron' }), /taken/); assert.throws(() => E.act(s, 'b', { type: 'char', char: 'nope' }), /No such/); E.act(s, 'a', { type: 'char', char: 'rose' }); E.act(s, 'b', { type: 'char', char: 'chiron' }); assert.equal(s.players[1].char, 'chiron');
 });

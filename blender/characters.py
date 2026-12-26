@@ -37,8 +37,8 @@ def skin(voxel):
         for flip,mask in ((False,A&~B),(True,~A&B)):
             p=np.argwhere(mask); p[:,u]+=1; p[:,v]+=1; o=np.zeros((4,3),int); o[1,u]=o[2,u]=-1; o[2,v]=o[3,v]=-1; q=np.stack([idx[tuple((p+k).T)] for k in o],1); quads.append(q[:,::-1] if flip else q)
     return verts,np.concatenate(quads)
-def build(voxel,scale,paint=None):
-    v,f=skin(voxel); D=np.stack([sdf(p,v) for p in prims],1); cols=np.array([p[3] for p in prims],float); w=np.exp(-np.maximum(D-D.min(1,keepdims=True),0)/(voxel*.55)); col=(w@cols)/w.sum(1,keepdims=True)
+def build(voxel,scale,paint=None,soft=.55):
+    v,f=skin(voxel); D=np.stack([sdf(p,v) for p in prims],1); cols=np.array([p[3] for p in prims],float); w=np.exp(-np.maximum(D-D.min(1,keepdims=True),0)/(voxel*soft)); col=(w@cols)/w.sum(1,keepdims=True)
     near=D.argmin(1)
     if paint is not None: col=paint(v,col,np.array([p[0] for p in prims])[near])
     W=np.zeros((len(v),len(order))); B=np.array([order.index(p[0]) for p in prims])

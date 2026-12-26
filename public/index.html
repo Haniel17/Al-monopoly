@@ -8,6 +8,8 @@
 <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/","cannon-es":"/vendor/cannon/cannon-es.js"}}</script></head>
 <body><canvas id="view" aria-label="The city of Omani Monopoly"></canvas>
 <div id="rail" aria-label="Players"></div><div id="banner" role="status" aria-live="polite"></div><nav id="tools"></nav><div id="bag"></div><div id="actions"></div>
-<section id="panel" hidden></section><div id="modal" hidden></div><div id="splash" aria-live="polite"></div><div id="toast" role="alert"></div><div id="lobby"></div>
+<section id="panel" hidden></section><div id="modal" hidden></div><div id="splash" aria-live="polite"></div><div id="alert" role="status"></div><div id="toast" role="alert"></div><div id="lobby"></div>
+<section id="radio" aria-label="Radio" hidden><header><span><b></b><p role="status"></p></span><button data-ui="rstop" aria-label="Turn the radio off">×</button></header><div class="tv"><div id="screen"></div></div><footer><button data-ui="rprev" aria-label="Previous song">⏮</button><button data-ui="rplay" aria-label="Play">▶</button><button data-ui="rnext" aria-label="Next song">⏭</button></footer></section>
+<div id="link" role="alertdialog" aria-live="assertive" aria-label="Connection lost" hidden><div class="box"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.2a10 10 0 0 1 13 0M9 15.8a5 5 0 0 1 6 0M12 19.5h.01M3 3l18 18"/></svg><h2>You are disconnected</h2><p></p><button class="btn main" data-ui="retry">Reconnect now</button></div></div>
 <div id="load"><img src="/icons/logo.webp" width="520" height="488" alt=""><b>Omani Monopoly</b><i><s></s></i><span>Opening the city</span></div><div id="turn"><b>Turn your phone sideways</b><span>Omani Monopoly is played in landscape</span></div>
 <script type="module" src="app.js"></script></body></html>
