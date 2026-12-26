@@ -45,7 +45,7 @@ const mark = (m, i, x, y, h) => { const p = local(i, x, y); m.makeRotationY(-Mat
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), AT = typeof MODELS === 'undefined' ? '/models' : MODELS; // the build fills in MODELS and PACKED
 const get = async n => {
   if (typeof PACKED === 'undefined' || !self.DecompressionStream) return loader.loadAsync(`${AT}/${n}.glb`);
-  const r = await fetch(`${AT}/${n}.glb.gz`, { credentials: 'same-origin' }); if (!r.ok) throw new Error(n + ' ' + r.status); let b = await r.arrayBuffer();
+  const file = `${AT}/${n}.glb.gz`; let r = await fetch(file, { credentials: 'same-origin' }); if (!r.ok) r = await fetch(file, { cache: 'reload' }); if (!r.ok) throw new Error(n + ' ' + r.status); let b = await r.arrayBuffer();
   if (new Uint8Array(b, 0, 1)[0] === 0x1f) b = await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); // unless something on the way already unpacked it
   return loader.parseAsync(b, '');
 };
