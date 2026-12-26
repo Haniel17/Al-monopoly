@@ -36,6 +36,8 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 | Light and final colour | `public/post.js` |
 | Screens and buttons | `public/app.js`, `public/style.css` |
 | Logo and app icons | `blender/logo.py`, `public/icons/`, `public/manifest.webmanifest` |
-| Buildings and characters | `blender/`, rebuilt with `blender/build.sh` (Blender 5.2) |
+| Playing pieces: the list and names | `KINDS` in `shared/board.js`; each needs `public/models/pieces/<id>.glb` and `<id>.webp` |
+| Playing pieces: the models | `blender/cars.py`, `garage.py`, `toys.py`, `characters.py`; build one with `blender -b -P blender/cars.py -- chiron` |
+| Buildings | `blender/places.py`, everything rebuilt with `blender/build.sh` (Blender 5.2) |
 
 Tests: `npm test`. Set `TEST_DATABASE_URL` to a scratch Postgres to include the test with two servers. Design notes: `docs/design.md`.

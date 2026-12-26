@@ -12,7 +12,7 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 - **Royal Opera House** stands on Al Qurum, in the Muscat region.
 - **Malls:** Oman Avenues Mall and Mall of Oman, modelled from photos, form the Muscat Shopping set with Muttrah.
 - **Card pictures** are drawn in `public/icons.js`; each card in `shared/board.js` names one with `art`.
-- **Six characters:** Salim, Maryam, camel, oryx, leopard, green turtle. Modelled, rigged and animated in Blender.
+- **104 playing pieces** in five sections: 39 cars, 20 animals, 16 toys, 13 flowers, 16 people. All modelled in Blender, no logos. People and animals are rigged and walk; cars roll on turning wheels, aircraft fly, flowers and toys hop. Each player's piece is theirs alone. The list is `KINDS` in `shared/board.js`; a phone downloads a model only when somebody picks it.
 
 - **The world** is an open city, not a board on a table: a bay modelled on Muscat in clear daylight, not a futuristic one. Landmarks and town buildings are Blender models made by looking at photos of the real places; no photo is shipped. The town is low and white or sand-coloured below the bare Hajar mountains, with a corniche, a harbour and cars that keep right. Owned places fly a flag in their owner's colour.
 
@@ -23,10 +23,10 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 ## Moves
 - Dice, walking, buying, building, cards, Jail and GO each have their own animation and sound. The camera follows whoever is moving.
 - If moves arrive faster than a phone can show them, it plays them faster rather than skipping them.
-- Auctions are timed (25 seconds, 12 after each bid), and owners can auction unbuilt places to the others. There is no fighting between players.
+- Auctions are timed (25 seconds, 12 after each bid), and only start when a player puts one of their own unbuilt places up for sale. There is no fighting between players.
 
 ## Rules in force
-Buying, compulsory auction on refusal, rent (doubled on a full unbuilt region), one building per landing on your own place, 32 houses and 12 hotels, half-price sales, mortgages with 10% interest, trades, doubles roll again, third double goes to jail, three ways out of jail, debts, bankruptcy to a player or the bank, last player standing wins.
+Buying (a refused place simply stays for sale), rent (doubled on a full unbuilt region), one building per landing on your own place, 32 houses and 12 hotels, half-price sales, mortgages with 10% interest, trades, doubles roll again, third double goes to jail, three ways out of jail, debts, bankruptcy to a player or the bank (places given up to the bank go back on sale), last player standing wins.
 
 ## Not included
 Accounts, chat, computer opponents.

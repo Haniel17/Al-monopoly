@@ -1,7 +1,7 @@
 // Layout, prices, rents and building costs follow the classic board; the places are Omani.
 export const GROUPS = {
   musandam: { name: 'Musandam', color: '#80502c', house: 50 },
-  east: { name: 'Eastern Oman', color: '#2a7aa1', house: 50 },
+  east: { name: 'Sharqiyah & Al Wusta', color: '#2a7aa1', house: 50 },
   dhahirah: { name: 'Dhahirah & Buraimi', color: '#b8487f', house: 100 },
   shopping: { name: 'Muscat Shopping', color: '#bb5a12', house: 100 },
   dhofar: { name: 'Dhofar', color: '#b92e28', house: 150 },
@@ -34,9 +34,9 @@ export const BOARD = [
   place('Duqm', 'الدقم', 'east', 100, 'Duqm Port'),
   place('Bidiyah', 'بدية', 'east', 120, 'Sharqiyah Sands'),
   { type: 'fort', name: 'Jail', ar: 'السجن' },
-  place('Ibri', 'عبري', 'dhahirah', 140, 'Beehive towers of Al Ayn'),
-  util('Solar Power', 'الطاقة الشمسية', 'Desert solar field'),
-  place('Yanqul', 'ينقل', 'dhahirah', 140, 'Jebel Hawra'),
+  place('Ibri', 'عبري', 'dhahirah', 140, 'Beehive tombs of Al Ayn'),
+  util('Ibri Solar Plant', 'محطة عبري للطاقة الشمسية', 'The Ibri 2 solar field'),
+  place('Yanqul', 'ينقل', 'dhahirah', 140, 'Bait Al Marah castle'),
   place('Al Buraimi', 'البريمي', 'dhahirah', 160, 'Al Khandaq Fort'),
   school('Indian School Al Seeb', 'المدرسة الهندية السيب'),
   place('Oman Avenues Mall', 'عمان أفينيوز مول', 'shopping', 180, 'Golden domes and a glass atrium'),
@@ -51,10 +51,10 @@ export const BOARD = [
   school('Indian School Al Wadi Al Kabir', 'المدرسة الهندية الوادي الكبير'),
   place('Rustaq', 'الرستاق', 'batinah', 260, 'Rustaq Fort'),
   place('Barka', 'بركاء', 'batinah', 260, 'Barka Fort'),
-  util('Falaj Water', 'مياه الفلج', 'Ancient water channels'),
+  util('Falaj Al Muyassar', 'فلج الميسر', 'Ancient water channel in Rustaq, a World Heritage site'),
   place('Sohar', 'صحار', 'batinah', 280, 'Sohar Fort'),
   { type: 'checkpoint', name: 'Go to Jail', ar: 'اذهب إلى السجن' },
-  place('Al Hamra', 'الحمراء', 'dakhiliyah', 300, 'Misfat mountain village'),
+  place('Al Hamra', 'الحمراء', 'dakhiliyah', 300, 'Misfat Al Abriyeen village'),
   place('Bahla', 'بهلاء', 'dakhiliyah', 300, 'Bahla Fort'),
   card('chest'),
   place('Nizwa', 'نزوى', 'dakhiliyah', 320, 'Nizwa Fort and souq'),
@@ -83,7 +83,7 @@ export const CARDS = {
     { art: 'karak', text: 'You left your karak on the roof of the car. Go back three spaces.', back: 3 },
     { art: 'car', text: 'You triple-parked outside the shawarma shop. Go straight to Jail.', jail: true },
     { art: 'rain', text: 'Rain has filled the wadis. Repair your buildings: 25 a house, 100 a hotel.', repair: [25, 100] },
-    { art: 'car', text: 'A speed camera flashed you on Sultan Qaboos Highway. Pay 15.', cash: -15 },
+    { art: 'car', text: 'A speed camera flashed you on Sultan Qaboos Street. Pay 15.', cash: -15 },
     { art: 'milk', text: 'Sports day, with cold Almarai laban for every runner. Go to Indian School Al Ghubra.', to: at('Indian School Al Ghubra') },
     { art: 'shawarma', text: 'Shawarma for everyone, and it is on you! Pay each player 50.', each: -50 },
     { art: 'mishkak', text: 'Your mishkak stand by Qurum beach is a hit. Collect 150.', cash: 150 },
@@ -107,9 +107,14 @@ export const CARDS = {
     { art: 'burner', text: 'You inherit a small frankincense grove. Collect 100.', cash: 100 },
   ],
 };
-export const CHARACTERS = [
-  { id: 'salim', name: 'Salim' }, { id: 'maryam', name: 'Maryam' }, { id: 'camel', name: 'Camel' },
-  { id: 'oryx', name: 'Oryx' }, { id: 'leopard', name: 'Leopard' }, { id: 'turtle', name: 'Turtle' },
-];
+// Every piece is public/models/pieces/<id>.glb with a portrait <id>.webp. Written as id:Name.
+export const KINDS = {
+  cars: { name: 'Cars', list: `challenger:Dodge Challenger, demon:Dodge Demon, charger:Dodge Charger, charger69:Dodge Charger 1969, viper:Dodge Viper, durango:Dodge Durango, ram:Dodge Ram, hornet:Dodge Hornet, chiron:Bugatti Chiron, veyron:Bugatti Veyron, aventador:Lamborghini Aventador, huracan:Lamborghini Huracán, urus:Lamborghini Urus, countach:Lamborghini Countach, revuelto:Lamborghini Revuelto, f488:Ferrari 488, f40:Ferrari F40, laferrari:Ferrari LaFerrari, testarossa:Ferrari Testarossa, porsche911:Porsche 911, mclaren:McLaren 720S, jesko:Koenigsegg Jesko, huayra:Pagani Huayra, corvette:Chevrolet Corvette, gtr:Nissan GT-R, astonmartin:Aston Martin, mustang:Ford Mustang, bmwm4:BMW M4, bentley:Bentley, phantom:Rolls-Royce Phantom, tesla:Tesla Cybertruck, gclass:Mercedes G-Class, landcruiser:Toyota Land Cruiser, patrol:Nissan Patrol, hilux:Toyota Hilux, wrangler:Jeep Wrangler, defender:Land Rover Defender, mini:Mini, taxi:Muscat Taxi` },
+  animals: { name: 'Animals', list: `camel:Camel, oryx:Arabian Oryx, leopard:Arabian Leopard, turtle:Sea Turtle, horse:Arabian Horse, goat:Goat, falcon:Falcon, saluki:Saluki, fox:Fox, cat:Cat, rabbit:Rabbit, lion:Lion, tiger:Tiger, elephant:Elephant, giraffe:Giraffe, panda:Panda, monkey:Monkey, penguin:Penguin, flamingo:Flamingo, dolphin:Dolphin` },
+  toys: { name: 'Toys', list: `teddy:Teddy Bear, duck:Rubber Duck, robot:Robot, rocket:Rocket, train:Steam Train, plane:Plane, helicopter:Helicopter, dhow:Omani Dhow, football:Football, spinningtop:Spinning Top, dinosaur:Dinosaur, tophat:Top Hat, rockinghorse:Rocking Horse, skateboard:Skateboard, blocks:Building Blocks, drum:Drum` },
+  flowers: { name: 'Flowers', list: `rose:Damask Rose, sunflower:Sunflower, daisy:Daisy, tulip:Tulips, lotus:Lotus, hibiscus:Hibiscus, jasmine:Jasmine, orchid:Orchid, lavender:Lavender, desertrose:Desert Rose, cactus:Cactus, frangipani:Frangipani, bougainvillea:Bougainvillea` },
+  people: { name: 'People', list: `salim:Salim, maryam:Maryam, grandpa:Grandfather, pearl:Dancer, boy:Schoolboy, girl:Little Girl, footballer:Footballer, chef:Chef, doctor:Doctor, astronaut:Astronaut, pilot:Pilot, fisherman:Fisherman, firefighter:Firefighter, diver:Diver, builder:Builder, superhero:Superhero` },
+};
+export const CHARACTERS = Object.entries(KINDS).flatMap(([kind, k]) => k.list.split(', ').map(x => ({ id: x.split(':')[0], name: x.split(':')[1], kind })));
 export const COLORS = ['#cc332b', '#1f74c0', '#9c6903', '#22854f', '#7d42a6', '#c23f72'];
 export const CASH_SUPPLY = 20580; // all the money in a classic set; whatever players do not hold is in the bank's vault

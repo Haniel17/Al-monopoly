@@ -9,7 +9,7 @@ const int = (n, lo = 0, hi = 1e6) => Number.isInteger(n) && n >= lo && n <= hi;
 const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const create = code => ({ code, phase: 'lobby', players: [], turn: 0, turnNo: 1, stage: 'lobby', dice: null, doubles: 0, again: false,
-  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, auctionQ: [], trade: null, site: null, then: null, resume: null, winner: null, round: 1 });
+  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, trade: null, site: null, then: null, resume: null, winner: null, round: 1 });
 
 export function join(s, id, name) {
   if (s.phase !== 'lobby') fail('That game has already started');
@@ -144,15 +144,13 @@ function next(s, ev) {
   const was = s.turn; do s.turn = (s.turn + 1) % s.players.length; while (cur(s).bankrupt);
   s.turnNo++; s.site = null; s.doubles = 0; s.again = false; s.dice = null; s.stage = 'roll'; if (s.turn <= was) s.round++; ev.push({ t: 'turn', p: cur(s).id });
 }
-function openAuction(s, i, ev) { s.auction = { i, bid: 0, by: null, in: alive(s).map(p => p.id) }; s.trade = null; ev.push({ t: 'auction', i }); }
 function putBuilding(s, p, i, cost, ev) {
   const pr = s.props[i]; p.cash -= cost; s.site = null; if (pr.houses >= 3) { s.bank.hotels--; s.bank.houses += pr.houses; pr.houses = 5; } else { s.bank.houses--; pr.houses++; } ev.push({ t: 'build', p: p.id, i, n: pr.houses, amt: cost });
 }
 function closeAuction(s, ev) {
   const a = s.auction; if (a.in.length > 1 || (a.in.length === 1 && !a.by)) return false;
-  if (a.seller) { if (a.by) { P(s, a.by).cash -= a.bid; P(s, a.seller).cash += a.bid; s.props[a.i].owner = a.by; ev.push({ t: 'buy', p: a.by, i: a.i, amt: a.bid, auction: true, from: a.seller }); } else ev.push({ t: 'unsold', i: a.i, from: a.seller }); }
-  else if (a.by) { P(s, a.by).cash -= a.bid; s.props[a.i] = { owner: a.by, houses: 0, mort: false }; ev.push({ t: 'buy', p: a.by, i: a.i, amt: a.bid, auction: true }); }
-  else ev.push({ t: 'unsold', i: a.i });
+  if (a.by) { P(s, a.by).cash -= a.bid; P(s, a.seller).cash += a.bid; s.props[a.i].owner = a.by; ev.push({ t: 'buy', p: a.by, i: a.i, amt: a.bid, auction: true, from: a.seller }); }
+  else ev.push({ t: 'unsold', i: a.i, from: a.seller });
   s.auction = null; return true;
 }
 /** The auction clock ran out: the top bid wins, or nobody buys. */
@@ -168,7 +166,6 @@ function settle(s, ev) {
       a.cash -= d.amt; if (d.to) P(s, d.to).cash += d.amt;
       s.debts.shift(); ev.push({ t: 'pay', ...d }); continue;
     }
-    if (s.auctionQ.length) { openAuction(s, s.auctionQ.shift(), ev); continue; }
     if (cur(s).bankrupt) { s.resume = s.then = null; next(s, ev); return; }
     if (s.resume) { s.stage = s.resume; s.resume = null; return; }
     if (s.then) { const n = s.then; s.then = null; move(s, cur(s), n, ev); if (['buy', 'draw'].includes(s.stage)) return; continue; }
@@ -186,14 +183,14 @@ function bankrupt(s, p, to, ev) {
     for (const i of mine) { s.props[i].owner = c.id; if (s.props[i].mort) owe(s, c.id, null, interest(i), 'mortgage interest'); }
   } else {
     for (const d of p.free) s.decks[d].push(CARDS[d].findIndex(x => x.free));
-    for (const i of mine) { delete s.props[i]; s.auctionQ.push(i); }
+    for (const i of mine) delete s.props[i]; // for sale again to whoever lands there
   }
   p.cash = 0; p.free = []; p.jail = 0; p.place = alive(s).length; p.bankrupt = true; ev.push({ t: 'bankrupt', p: p.id, to: c ? c.id : null, place: p.place });
   if (s.trade && [s.trade.from, s.trade.to].includes(p.id)) s.trade = null;
   if (s.auction?.seller === p.id) s.auction = null;
-  if (s.auction) { const a = s.auction; a.in = a.in.filter(x => x !== p.id); if (a.by === p.id) { a.by = null; a.bid = a.seller ? a.min - 1 : 0; a.in = alive(s).map(q => q.id).filter(q => q !== a.seller); } }
+  if (s.auction) { const a = s.auction; a.in = a.in.filter(x => x !== p.id); if (a.by === p.id) { a.by = null; a.bid = a.min - 1; a.in = alive(s).map(q => q.id).filter(q => q !== a.seller); } }
   const left = alive(s);
-  if (left.length === 1) { s.phase = 'over'; s.stage = 'over'; s.winner = left[0].id; s.auction = s.trade = null; s.auctionQ = []; s.debts = []; ev.push({ t: 'win', p: left[0].id }); return; }
+  if (left.length === 1) { s.phase = 'over'; s.stage = 'over'; s.winner = left[0].id; s.auction = s.trade = null; s.debts = []; ev.push({ t: 'win', p: left[0].id }); return; }
   if (s.auction) closeAuction(s, ev);
   settle(s, ev);
 }
@@ -237,7 +234,7 @@ export function act(s, id, a, rng = Math.random) {
     case 'draw': need('draw'); s.stage = 'busy'; drawCard(s, p, ev); if (!['buy', 'draw'].includes(s.stage)) settle(s, ev); break;
     case 'buy': { need('buy'); const sp = BOARD[p.pos]; if (p.cash < sp.price) fail('Not enough cash');
       p.cash -= sp.price; s.props[sp.i] = { owner: id, houses: 0, mort: false }; ev.push({ t: 'buy', p: id, i: sp.i, amt: sp.price }); settle(s, ev); break; }
-    case 'decline': need('buy'); openAuction(s, p.pos, ev); s.stage = 'auction'; break;
+    case 'decline': need('buy'); ev.push({ t: 'decline', p: id, i: p.pos }); settle(s, ev); break;
     case 'bid': { const u = s.auction; if (s.stage !== 'auction' || !u.in.includes(id)) fail('You are not in this auction');
       if (u.by === id) fail('You already lead'); if (!int(a.amt, 1) || a.amt <= u.bid) fail(`Bid more than ${u.bid}`); if (a.amt > p.cash) fail('Not enough cash');
       u.bid = a.amt; u.by = id; ev.push({ t: 'bid', p: id, amt: a.amt }); if (closeAuction(s, ev)) settle(s, ev); break; }
