@@ -18,5 +18,8 @@
     "qrcode-generator": "^2.0.4",
     "three": "^0.188.0",
     "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
   }
 }

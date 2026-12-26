@@ -21,7 +21,7 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 
 ## Online (Vercel)
 
-`vercel.json` builds the static site into `dist/` and runs `api/play.js` as the live connection. Connect a Postgres database to the project (Storage, then Neon) so that `DATABASE_URL` is set, and redeploy. `/api/play` tells you which store is in use.
+`vercel.json` builds the static site into `dist/` (one minified script, gzipped models, addresses that change with their contents so phones keep them) and runs `api/play.js` as the live connection. Connect a Postgres database to the project (Storage, then Neon) so that `DATABASE_URL` is set, and redeploy. `/api/play` tells you which store is in use.
 
 ## Change things
 
@@ -33,11 +33,11 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 | Board, dice, camera, characters | `public/world.js` |
 | City layout, roads, sea, trees, bank, traffic, people | `public/land.js` |
 | Coins, confetti, dust, labels, bubbles | `public/fx.js` |
-| Light and final colour | `public/post.js` |
 | Screens and buttons | `public/app.js`, `public/style.css` |
 | Logo and app icons | `blender/logo.py`, `public/icons/`, `public/manifest.webmanifest` |
 | Playing pieces: the list and names | `KINDS` in `shared/board.js`; each needs `public/models/pieces/<id>.glb` and `<id>.webp` |
 | Playing pieces: the models | `blender/cars.py`, `garage.py`, `toys.py`, `characters.py`; build one with `blender -b -P blender/cars.py -- chiron` |
 | Buildings | `blender/places.py`, everything rebuilt with `blender/build.sh` (Blender 5.2) |
+| Smaller models | After rebuilding `town`, run `blender -b -P blender/far.py`. Then pack mosque, side0 to side3, palace and town with `npx @gltf-transform/cli meshopt in.glb out.glb --level high --quantize-position 15 --quantize-normal 10 --quantize-texcoord 14` |
 
 Tests: `npm test`. Set `TEST_DATABASE_URL` to a scratch Postgres to include the test with two servers. Design notes: `docs/design.md`.
