@@ -1,6 +1,6 @@
 # Al Monopoly (المونوبولي)
 
-A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. The classic rules, on a living island, with an optional battle royale on top: a sandstorm that closes in, supply crates, duels, and one player left standing.
+A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. The classic rules, played in an open world: a futuristic Omani bay city at dusk, with lit towers, glowing roads and flying traffic. Everyone rolls once at the start to set the turn order, and it stays the same all game.
 
 ## Play
 
@@ -23,12 +23,13 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 
 | What | Where |
 |---|---|
-| Places, prices, rents, cards, storm and items | `shared/board.js` |
+| Places, prices, rents and cards | `shared/board.js` |
 | Rules | `shared/engine.js` |
 | Rooms, auction clock, away players | `server/rooms.js`, `server/store.js` |
 | Board, dice, camera, characters | `public/world.js` |
-| Island, water, trees, village, bank, people | `public/land.js` |
-| Storm, crates, coins, bubbles | `public/fx.js` |
+| City, roads, water, trees, bank, traffic, people | `public/land.js` |
+| Coins, beams, rings, holograms, bubbles | `public/fx.js` |
+| Glow and final colour | `public/post.js` |
 | Screens and buttons | `public/app.js`, `public/style.css` |
 | Buildings and characters | `blender/`, rebuilt with `blender/build.sh` (Blender 5.2) |
 

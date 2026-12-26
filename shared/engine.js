@@ -1,4 +1,4 @@
-import { BOARD, GROUPS, CARDS, CHARACTERS, COLORS, GATE_PAY, FORT, BAIL, START_CASH, HOUSES, HOTELS, CASH_SUPPLY, DUEL, FALCON, BAG, STORM, ITEMS, ownable, groupOf } from './board.js';
+import { BOARD, GROUPS, CARDS, CHARACTERS, COLORS, GATE_PAY, FORT, BAIL, START_CASH, HOUSES, HOTELS, CASH_SUPPLY, ownable, groupOf } from './board.js';
 
 const fail = m => { throw new Error(m); };
 export { ownable };
@@ -9,7 +9,7 @@ const int = (n, lo = 0, hi = 1e6) => Number.isInteger(n) && n >= lo && n <= hi;
 const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const create = code => ({ code, phase: 'lobby', players: [], turn: 0, turnNo: 1, stage: 'lobby', dice: null, doubles: 0, again: false,
-  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, auctionQ: [], trade: null, then: null, resume: null, winner: null, mode: 'royale', round: 1, storm: null, drops: [] });
+  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, auctionQ: [], trade: null, then: null, resume: null, winner: null, round: 1 });
 
 export function join(s, id, name) {
   if (s.phase !== 'lobby') fail('That game has already started');
@@ -17,13 +17,10 @@ export function join(s, id, name) {
   name = String(name ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 14) || fail('Enter your name');
   const color = COLORS.find(c => !s.players.some(p => p.color === c));
   const char = CHARACTERS.find(c => !s.players.some(p => p.char === c.id)).id;
-  s.players.push({ id, name, color, char, cash: START_CASH, pos: 0, jail: 0, free: [], bankrupt: false, bag: [], shield: false, kos: 0, place: 0 });
+  s.players.push({ id, name, color, char, cash: START_CASH, pos: 0, jail: 0, free: [], bankrupt: false, place: 0 });
 }
 
 // ---------- queries, shared with the phone UI ----------
-export const royale = s => s.mode === 'royale';
-export const inArc = (z, i) => !z || (i - z.from + 40) % 40 < z.len;
-export const inStorm = (s, i) => royale(s) && i % 10 !== 0 && !inArc(s.storm?.safe, i); // the four corners are always shelter
 export const vault = s => Math.max(0, CASH_SUPPLY - s.players.reduce((n, p) => n + p.cash, 0));
 export const worth = (s, id) => P(s, id).cash + owned(s, id).reduce((n, i) => n + (s.props[i].mort ? BOARD[i].mortgage : BOARD[i].price) + s.props[i].houses * (GROUPS[BOARD[i].group]?.house || 0), 0);
 export function putUpError(s, id, i) {
@@ -35,7 +32,7 @@ export function putUpError(s, id, i) {
 export const ownsGroup = (s, id, i) => groupOf(i).every(j => s.props[j]?.owner === id);
 export function rent(s, i, { mult = 1, tenfold = false } = {}) {
   const sp = BOARD[i], pr = s.props[i];
-  if (!pr || pr.mort || pr.dark >= s.round) return 0;
+  if (!pr || pr.mort) return 0;
   const count = t => BOARD.filter(b => b.type === t && s.props[b.i]?.owner === pr.owner).length;
   if (sp.type === 'school') return 25 * 2 ** (count('school') - 1) * mult;
   if (sp.type === 'util') return (s.dice ? s.dice[0] + s.dice[1] : 7) * (tenfold || count('util') === 2 ? 10 : 4);
@@ -103,42 +100,32 @@ export function tradeError(s, t) {
 // ---------- turn flow ----------
 let rand = Math.random; // the current action's random source
 const d6 = () => 1 + Math.floor(rand() * 6);
+/** Everyone rolls once: the highest total is player 1, the next is player 2 and so on. Only tied players roll again. The order never changes after this. */
+function openingRoll(s) {
+  const l = s.players.map(p => ({ p: p.id, d: [] })), sum = d => d[0] + d[1], cmp = (a, b) => { for (let k = 0; k < Math.min(a.d.length, b.d.length); k++) if (sum(a.d[k]) !== sum(b.d[k])) return sum(b.d[k]) - sum(a.d[k]); return 0; };
+  for (let again = l; again.length; again = l.filter(a => l.some(b => a !== b && !cmp(a, b)))) for (const x of again) x.d.push([d6(), d6()]);
+  l.sort(cmp); s.players = l.map(x => P(s, x.p)); return l;
+}
 const owe = (s, from, to, amt, why) => { if (amt > 0) s.debts.push({ from, to, amt, why }); };
 function toFort(s, p, ev) { p.pos = FORT; p.jail = 1; s.again = false; ev.push({ t: 'fort', p: p.id }); }
 function move(s, p, steps, ev, opt) {
   const from = p.pos; p.pos = (p.pos + steps + 40) % 40;
   ev.push({ t: 'walk', p: p.id, from, steps });
   if (steps > 0 && from + steps >= 40) { p.cash += GATE_PAY; ev.push({ t: 'salary', p: p.id, amt: GATE_PAY }); }
-  if (royale(s)) for (let k = 1; k <= Math.abs(steps); k++) { const at = (from + k * Math.sign(steps) + 40) % 40, d = s.drops.findIndex(x => x.i === at); if (d >= 0) loot(s, p, s.drops.splice(d, 1)[0], ev); }
   land(s, p, ev, opt);
 }
-function loot(s, p, d, ev) { const full = p.bag.length >= BAG; if (full) p.cash += 50; else p.bag.push(d.item); ev.push({ t: 'loot', p: p.id, i: d.i, item: full ? null : d.item }); }
-function block(s, p, why, ev) { if (!p.shield) return false; p.shield = false; ev.push({ t: 'blocked', p: p.id, why }); return true; }
-function battle(s, p, ev) { // two players on one space duel for cash
-  const q = p.pos % 10 && alive(s).find(q => q !== p && !q.jail && q.pos === p.pos); if (!q) return;
-  let a, b; do { a = d6(); b = d6(); } while (a === b);
-  const [w, l] = a > b ? [p, q] : [q, p]; ev.push({ t: 'duel', p: p.id, to: q.id, d: [a, b], win: w.id, seed: Math.floor(rand() * 2 ** 31) }); owe(s, l.id, w.id, DUEL, 'the duel');
-}
-function weather(s, ev) { // called at the start of every round
-  const n = STORM.findIndex(x => x.at === s.round), pick = (z, len) => ({ from: (z ? z.from + Math.floor(rand() * (z.len - len + 1)) : Math.floor(rand() * 40)) % 40, len });
-  if (!s.storm) s.storm = { phase: 0, dmg: 0, safe: null, next: pick(null, STORM[0].len) };
-  if (n >= 0) { s.storm = { phase: n + 1, dmg: STORM[n].dmg, safe: s.storm.next, next: STORM[n + 1] ? pick(s.storm.next, STORM[n + 1].len) : null }; ev.push({ t: 'storm', phase: n + 1, dmg: STORM[n].dmg }); }
-  else if (s.round > STORM.at(-1).at && (s.round - STORM.at(-1).at) % 4 === 0) { s.storm.dmg += 100; ev.push({ t: 'storm', phase: s.storm.phase, dmg: s.storm.dmg }); }
-  if (s.round > 1 && s.drops.length < 3) { const free = BOARD.filter(b => b.i % 10 && inArc(s.storm.safe, b.i) && !s.drops.some(d => d.i === b.i)); if (free.length) { const i = free[Math.floor(rand() * free.length)].i; s.drops.push({ i, item: Object.keys(ITEMS)[Math.floor(rand() * 4)] }); ev.push({ t: 'drop', i }); } }
-}
 function land(s, p, ev, opt) {
-  const sp = BOARD[p.pos]; if (royale(s)) battle(s, p, ev);
+  const sp = BOARD[p.pos];
   if (ownable(sp)) {
     const pr = s.props[sp.i];
     if (!pr) s.stage = 'buy';
     else if (pr.owner !== p.id) {
       if (opt?.tenfold && sp.type === 'util' && !pr.mort) { s.dice = [d6(), d6()]; ev.push({ t: 'roll', p: p.id, d: s.dice, seed: Math.floor(rand() * 2 ** 31) }); }
-      const amt = rent(s, sp.i, opt); if (amt && !block(s, p, 'rent', ev)) owe(s, p.id, pr.owner, amt, `rent for ${sp.name}`);
+      const amt = rent(s, sp.i, opt); owe(s, p.id, pr.owner, amt, `rent for ${sp.name}`);
     }
   } else if (sp.type === 'fee') owe(s, p.id, null, sp.fee, sp.name);
   else if (sp.type === 'checkpoint') toFort(s, p, ev);
   else if (sp.type === 'card') s.stage = 'draw';
-  if (inStorm(s, p.pos) && !s.debts.some(d => d.from === p.id && d.why === 'the sandstorm') && !block(s, p, 'storm', ev)) owe(s, p.id, null, s.storm.dmg, 'the sandstorm');
 }
 function drawCard(s, p, ev) {
   const { deck } = BOARD[p.pos];
@@ -156,7 +143,7 @@ function drawCard(s, p, ev) {
 }
 function next(s, ev) {
   const was = s.turn; do s.turn = (s.turn + 1) % s.players.length; while (cur(s).bankrupt);
-  s.turnNo++; s.doubles = 0; s.again = false; s.dice = null; s.stage = 'roll'; if (s.turn <= was) { s.round++; if (royale(s)) weather(s, ev); } ev.push({ t: 'turn', p: cur(s).id });
+  s.turnNo++; s.doubles = 0; s.again = false; s.dice = null; s.stage = 'roll'; if (s.turn <= was) s.round++; ev.push({ t: 'turn', p: cur(s).id });
 }
 function openAuction(s, i, ev) { s.auction = { i, bid: 0, by: null, in: alive(s).map(p => p.id) }; s.trade = null; ev.push({ t: 'auction', i }); }
 function putBuilding(s, p, i, cost, ev) {
@@ -203,7 +190,7 @@ function bankrupt(s, p, to, ev) {
     for (const d of p.free) s.decks[d].push(CARDS[d].findIndex(x => x.free));
     for (const i of mine) { delete s.props[i]; s.auctionQ.push(i); }
   }
-  p.cash = 0; p.free = []; p.jail = 0; p.bag = []; p.place = alive(s).length; p.bankrupt = true; if (c) c.kos++; ev.push({ t: 'bankrupt', p: p.id, to: c ? c.id : null, place: p.place });
+  p.cash = 0; p.free = []; p.jail = 0; p.place = alive(s).length; p.bankrupt = true; ev.push({ t: 'bankrupt', p: p.id, to: c ? c.id : null, place: p.place });
   if (s.trade && [s.trade.from, s.trade.to].includes(p.id)) s.trade = null;
   if (s.auction?.seller === p.id) s.auction = null;
   if (s.auction) { const a = s.auction; a.in = a.in.filter(x => x !== p.id); if (a.by === p.id) { if (a.kind) s.auction = null; else { a.by = null; a.bid = a.seller ? a.min - 1 : 0; a.in = alive(s).map(q => q.id).filter(q => q !== a.seller); } } }
@@ -219,12 +206,11 @@ export function act(s, id, a, rng = Math.random) {
   if (a.type === 'emote') { if (!int(a.n, 0, 5)) fail('No such emote'); return [{ t: 'emote', p: id, n: a.n }]; }
   if (s.phase === 'lobby') {
     if (a.type === 'char') { if (!CHARACTERS.some(c => c.id === a.char)) fail('No such character'); if (s.players.some(q => q !== p && q.char === a.char)) fail('Already taken'); p.char = a.char; }
-    else if (a.type === 'mode') { if (s.players[0] !== p) fail('Only the host can choose'); if (!['royale', 'classic'].includes(a.mode)) fail('No such mode'); s.mode = a.mode; }
     else if (a.type === 'leave') s.players = s.players.filter(q => q !== p);
     else if (a.type === 'start') {
       if (s.players[0] !== p) fail('Only the host can start'); if (s.players.length < 3) fail('You need at least 3 players');
-      shuffle(s.players, rng); for (const d of ['chance', 'chest']) s.decks[d] = shuffle(CARDS[d].map((_, i) => i), rng);
-      s.phase = 'play'; s.stage = 'roll'; ev.push({ t: 'start' }); if (royale(s)) weather(s, ev); ev.push({ t: 'turn', p: cur(s).id });
+      const order = openingRoll(s); for (const d of ['chance', 'chest']) s.decks[d] = shuffle(CARDS[d].map((_, i) => i), rng);
+      s.phase = 'play'; s.stage = 'roll'; ev.push({ t: 'start' }, { t: 'order', list: order }, { t: 'turn', p: cur(s).id });
     } else fail('The game has not started');
     return ev;
   }
@@ -272,16 +258,6 @@ export function act(s, id, a, rng = Math.random) {
       p.cash += got; ev.push({ t: 'sell', p: id, i, n: 0 }); break; }
     case 'putup': { if (!mine) fail('Sell on your own turn'); if (!['roll', 'end', 'buy', 'debt'].includes(s.stage) || s.stage === 'debt' && s.debts[0].from !== id) fail('Wait a moment, then try again'); const e = putUpError(s, id, i); if (e) fail(e); const min = BOARD[i].mortgage;
       if (s.stage !== 'debt') s.resume = s.stage; s.stage = 'auction'; s.trade = null; s.auction = { i, bid: min - 1, min, by: null, seller: id, in: alive(s).filter(q => q !== p).map(q => q.id) }; ev.push({ t: 'auction', i, p: id, seller: id }); break; }
-    case 'use': { if (!p.bag.includes(a.item)) fail('You do not have that'); need(...a.item === 'jeep' ? ['roll'] : ['roll', 'end']);
-      if (a.item === 'jeep') { if (p.jail) fail('You cannot drive out of Jail'); if (!int(a.n, 1, 12)) fail('Choose 1 to 12'); }
-      if (a.item === 'shield' && p.shield) fail('Your shield is already up');
-      const q = P(s, a.to); if (a.item === 'falcon' && (!q || q === p || q.bankrupt)) fail('Choose a rival');
-      if (a.item === 'power' && (!s.props[i] || s.props[i].owner === id)) fail('Choose a rival place');
-      p.bag.splice(p.bag.indexOf(a.item), 1); ev.push({ t: 'use', p: id, item: a.item, to: a.item === 'power' ? s.props[i].owner : q?.id ?? null, i: a.item === 'power' ? i : null, n: a.item === 'jeep' ? a.n : null });
-      if (a.item === 'shield') p.shield = true;
-      if (a.item === 'power') s.props[i].dark = s.round + 1;
-      if (a.item === 'falcon' && !block(s, q, 'falcon', ev)) { const amt = Math.min(FALCON, q.cash); q.cash -= amt; p.cash += amt; ev.push({ t: 'pay', from: q.id, to: id, amt, why: 'the falcon' }); }
-      if (a.item === 'jeep') { s.trade = null; s.dice = [Math.ceil(a.n / 2), Math.floor(a.n / 2)]; s.again = false; s.stage = 'busy'; s.then = a.n; settle(s, ev); } break; }
     case 'mortgage': { const e = mortgageError(s, id, i); if (e) fail(e); s.props[i].mort = true; p.cash += BOARD[i].mortgage; ev.push({ t: 'mortgage', p: id, i }); break; }
     case 'lift': between(); if (s.props[i]?.owner !== id || !s.props[i].mort) fail('That is not mortgaged'); if (p.cash < liftCost(i)) fail('Not enough cash');
       p.cash -= liftCost(i); s.props[i].mort = false; ev.push({ t: 'lift', p: id, i }); break;
@@ -314,4 +290,4 @@ export function autoMove(s, id) {
   }
   return { type: { roll: 'roll', draw: 'draw', buy: 'decline', auction: 'pass', end: 'end' }[s.stage] };
 }
-export const view = ({ decks, drops = [], ...s }) => ({ ...s, drops: drops.map(d => ({ i: d.i })) }); // deck order and crate contents stay secret
+export const view = ({ decks, ...s }) => s; // deck order stays secret

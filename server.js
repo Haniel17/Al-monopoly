@@ -3,7 +3,7 @@ import { openRooms } from './server/rooms.js'; import { memoryStore, postgresSto
 
 const ROOT = import.meta.dirname, PORT = +process.env.PORT || 4180, HOST = process.env.HOST || '0.0.0.0';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
-const MOUNT = { '/shared/': 'shared', '/vendor/three/': 'node_modules/three', '/vendor/cannon/': 'node_modules/cannon-es/dist', '/vendor/qr/': 'node_modules/qrcode-generator/dist', '/vendor/font/': 'node_modules/@fontsource/el-messiri' };
+const MOUNT = { '/shared/': 'shared', '/vendor/three/': 'node_modules/three', '/vendor/cannon/': 'node_modules/cannon-es/dist', '/vendor/qr/': 'node_modules/qrcode-generator/dist', '/vendor/font/': 'node_modules/@fontsource/readex-pro' };
 const lan = () => Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter(x => x.family === 'IPv4' && !x.internal && !/^(utun|bridge|docker|vbox|vmnet)/.test(n)).map(x => x.address));
 const cache = new Map();
 

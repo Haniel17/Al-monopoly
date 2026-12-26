@@ -1,13 +1,13 @@
 // Layout, prices, rents and building costs follow the classic board; the places are Omani.
 export const GROUPS = {
-  musandam: { name: 'Musandam', color: '#80502c', house: 50 },
-  east: { name: 'Eastern Oman', color: '#3f9fc9', house: 50 },
-  dhahirah: { name: 'Dhahirah & Buraimi', color: '#c2508f', house: 100 },
-  shopping: { name: 'Muscat Shopping', color: '#dc7424', house: 100 },
-  dhofar: { name: 'Dhofar', color: '#c3302a', house: 150 },
-  batinah: { name: 'Batinah', color: '#cf9c12', house: 150 },
-  dakhiliyah: { name: 'Dakhiliyah', color: '#2c8a50', house: 200 },
-  muscat: { name: 'Muscat', color: '#23489c', house: 200 },
+  musandam: { name: 'Musandam', color: '#c07a42', house: 50 },
+  east: { name: 'Eastern Oman', color: '#4fc3f0', house: 50 },
+  dhahirah: { name: 'Dhahirah & Buraimi', color: '#ee62b0', house: 100 },
+  shopping: { name: 'Muscat Shopping', color: '#ff8a2a', house: 100 },
+  dhofar: { name: 'Dhofar', color: '#ff4f45', house: 150 },
+  batinah: { name: 'Batinah', color: '#f5c52a', house: 150 },
+  dakhiliyah: { name: 'Dakhiliyah', color: '#3cc476', house: 200 },
+  muscat: { name: 'Muscat', color: '#5b80ff', house: 200 },
 };
 // price: rent alone, with 1 to 4 houses, with a hotel
 const RENT = {
@@ -19,7 +19,7 @@ const RENT = {
 const place = (name, ar, group, price, landmark, rent = RENT[price]) => ({ type: 'place', name, ar, group, price, landmark, mortgage: price / 2, rent });
 const school = (name, ar) => ({ type: 'school', name, ar, price: 200, mortgage: 100, landmark: 'School fees rise with every school you own' });
 const util = (name, ar, landmark) => ({ type: 'util', name, ar, price: 150, mortgage: 75, landmark });
-export const DECKS = { chance: { name: 'Chance', ar: 'حظ', color: '#c4570f' }, chest: { name: 'Community Chest', ar: 'صندوق المجتمع', color: '#1f6d6c' } };
+export const DECKS = { chance: { name: 'Chance', ar: 'حظ', color: '#ff9a3a' }, chest: { name: 'Community Chest', ar: 'صندوق المجتمع', color: '#2fe0c4' } };
 const card = deck => ({ type: 'card', deck, name: DECKS[deck].name, ar: DECKS[deck].ar });
 export const GATE_PAY = 200, FORT = 10, BAIL = 50, START_CASH = 1500, HOUSES = 32, HOTELS = 12;
 export const BOARD = [
@@ -111,15 +111,5 @@ export const CHARACTERS = [
   { id: 'salim', name: 'Salim' }, { id: 'maryam', name: 'Maryam' }, { id: 'camel', name: 'Camel' },
   { id: 'oryx', name: 'Oryx' }, { id: 'leopard', name: 'Leopard' }, { id: 'turtle', name: 'Turtle' },
 ];
-export const COLORS = ['#d8342c', '#1f77c9', '#f0a81c', '#24995a', '#8b46b8', '#e2628f'];
-// ---------- battle royale ----------
+export const COLORS = ['#ff5b52', '#38a4ff', '#ffbf33', '#38d684', '#b07bff', '#ff7fc0'];
 export const CASH_SUPPLY = 20580; // all the money in a classic set; whatever players do not hold is in the bank's vault
-export const DUEL = 50, FALCON = 100, BAG = 3;
-/** The sandstorm: from round `at`, only `len` spaces in a row are safe and landing outside them costs `dmg`. */
-export const STORM = [{ at: 7, len: 28, dmg: 50 }, { at: 12, len: 20, dmg: 100 }, { at: 17, len: 12, dmg: 150 }, { at: 22, len: 6, dmg: 200 }];
-export const ITEMS = {
-  shield: { name: 'Shield', text: 'Blocks the next rent, storm or falcon that hits you.' },
-  jeep: { name: '4x4', text: 'Skip the dice and drive 1 to 12 spaces of your choice.' },
-  falcon: { name: 'Falcon', text: `Snatch up to ${FALCON} from any rival.` },
-  power: { name: 'Power cut', text: 'A rival place earns no rent for 2 rounds.' },
-};

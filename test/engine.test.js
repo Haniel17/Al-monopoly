@@ -3,7 +3,7 @@ import { BOARD, CARDS, GROUPS, groupOf, ownable } from '../shared/board.js';
 import * as E from '../shared/engine.js';
 const prng = n => () => { n |= 0; n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 const dice = (...d) => { const q = d.map(n => (n - .5) / 6); return () => q.length ? q.shift() : .5; };
-const game = (n = 3, mode = 'classic') => { const s = E.create('T'); s.mode = mode; 'abcdef'.slice(0, n).split('').forEach(c => E.join(s, c, c)); const order = [...s.players]; E.act(s, 'a', { type: 'start' }, prng(1)); s.players = order; s.turn = 0; return s; };
+const game = (n = 3) => { const s = E.create('T'); 'abcdef'.slice(0, n).split('').forEach(c => E.join(s, c, c)); const order = [...s.players]; E.act(s, 'a', { type: 'start' }, prng(1)); s.players = order; s.turn = 0; return s; };
 const own = (s, id, ...is) => is.forEach(i => { s.props[i] = { owner: id, houses: 0, mort: false }; });
 const at = n => BOARD.findIndex(b => b.name === n);
 
@@ -106,54 +106,36 @@ function bot(s, id, r) {
   }
   return E.autoMove(s, id);
 }
-function special(s, r) { // items and putting places up for sale
-  const p = E.cur(s), q = E.alive(s).find(x => x !== p); if (!['roll', 'end'].includes(s.stage) || s.trade || r() > .3) return null;
-  const item = p.bag[0], theirs = E.owned(s, q.id)[0], mine = E.owned(s, p.id).find(i => !E.putUpError(s, p.id, i));
-  if (item === 'jeep' && s.stage === 'roll' && !p.jail) return { by: p.id, type: 'use', item, n: 1 + Math.floor(r() * 12) };
-  if (item === 'shield' && !p.shield) return { by: p.id, type: 'use', item }; if (item === 'falcon') return { by: p.id, type: 'use', item, to: q.id };
-  if (item === 'power' && theirs !== undefined) return { by: p.id, type: 'use', item, i: theirs };
-  return mine !== undefined && r() < .2 ? { by: p.id, type: 'putup', i: mine } : null;
-}
-const royal = (n = 3) => { const s = game(n, 'royale'); s.drops = []; s.storm = { phase: 1, dmg: 50, safe: { from: 30, len: 12 }, next: null }; return s; };
-test('the storm shrinks inside itself and charges anyone outside, except on corners', () => {
-  for (let g = 0; g < 50; g++) { const s = game(3, 'royale'), r = prng(g); let was = null; for (let k = 0; k < 90; k++) { s.stage = 'end'; E.act(s, E.cur(s).id, { type: 'end' }, r); const z = s.storm.safe; if (was && z) for (let i = 0; i < 40; i++) if (E.inArc(z, i)) assert.ok(E.inArc(was, i)); was = z; } assert.equal(was.len, 6); }
-  const s = royal(); assert.ok(!E.inStorm(s, 1)); assert.ok(E.inStorm(s, 2)); assert.ok(!E.inStorm(s, 20)); E.act(s, 'a', { type: 'roll' }, dice(1, 3)); assert.equal(s.players[0].cash, 1250); // income tax and storm
-});
-test('crates are picked up on the way, and a full bag pays cash', () => {
-  const s = royal(); s.drops = [{ i: 3, item: 'jeep' }]; assert.equal(JSON.stringify(E.view(s)).includes('jeep'), false); E.act(s, 'a', { type: 'roll' }, dice(2, 4)); assert.deepEqual(s.players[0].bag, ['jeep']); assert.equal(s.drops.length, 0);
-  const t = royal(); t.players[0].bag = ['shield', 'shield', 'shield']; t.drops = [{ i: 3, item: 'jeep' }]; E.act(t, 'a', { type: 'roll' }, dice(2, 4)); assert.equal(t.players[0].cash, 1550);
-});
-test('items: shield, falcon, 4x4 and power cut', () => {
-  const s = royal(); s.players[0].bag = ['falcon', 'jeep', 'power']; s.players[1].bag = ['shield']; s.players[1].shield = true; own(s, 'b', 6);
-  E.act(s, 'a', { type: 'use', item: 'falcon', to: 'b' }); assert.equal(s.players[1].cash, 1500); assert.equal(s.players[1].shield, false); assert.throws(() => E.act(s, 'a', { type: 'use', item: 'falcon', to: 'b' }), /do not have/);
-  E.act(s, 'a', { type: 'use', item: 'power', i: 6 }); assert.equal(E.rent(s, 6), 0); s.round += 2; assert.equal(E.rent(s, 6), 6);
-  assert.throws(() => E.act(s, 'a', { type: 'use', item: 'jeep', n: 13 }), /1 to 12/); E.act(s, 'a', { type: 'use', item: 'jeep', n: 6 }); assert.equal(s.players[0].pos, 6); assert.equal(s.players[0].cash, 1500 - 6 - 50); assert.equal(s.stage, 'end');
-  s.players[1].bag = ['jeep']; assert.throws(() => E.act(s, 'b', { type: 'use', item: 'jeep', n: 3 }), /not your turn/);
-});
-test('meeting a rival is a duel for cash, but not on a corner', () => {
-  const s = royal(); s.players[1].pos = 3; E.act(s, 'a', { type: 'roll' }, dice(1, 2, 3, 6, 1)); assert.equal(s.stage, 'buy'); E.act(s, 'a', { type: 'buy' }); assert.equal(s.players[0].cash, 1500 - 60 + 50 - 50); assert.equal(s.players[1].cash, 1450);
+test('the opening roll sets a fixed order, highest first, and play goes round it', () => {
+  const two = d => d[0] + d[1], start = (n, r) => { const s = E.create('T'); 'abcdef'.slice(0, n).split('').forEach(c => E.join(s, c, c)); return [s, E.act(s, 'a', { type: 'start' }, r)]; };
+  const [s, ev] = start(4, dice(1, 2, 6, 5, 3, 3, 4, 4)); assert.deepEqual(s.players.map(p => p.id), ['b', 'd', 'c', 'a']); assert.deepEqual(ev.map(e => e.t), ['start', 'order', 'turn']); assert.equal(E.cur(s).id, 'b');
+  const [t] = start(3, dice(2, 3, 6, 6, 1, 4, 1, 1, 5, 5)); assert.deepEqual(t.players.map(p => p.id), ['b', 'c', 'a']); // a and c tie on 5, so only they roll again
+  for (let g = 0; g < 200; g++) { const [u, e] = start(3 + g % 4, prng(g)), l = e[1].list; assert.deepEqual(l.map(x => x.p), u.players.map(p => p.id)); for (let k = 1; k < l.length; k++) assert.ok(two(l[k - 1].d[0]) >= two(l[k].d[0])); }
+  const seen = []; for (let k = 0; k < 9; k++) { seen.push(E.cur(s).id); s.stage = 'end'; E.act(s, E.cur(s).id, { type: 'end' }); } assert.equal(seen.join(''), 'bdcabdcab'); assert.equal(s.round, 3);
+  s.stage = 'end'; E.act(s, 'a', { type: 'leave' }); while (s.stage === 'auction') E.expire(s); const id = E.cur(s).id; assert.equal(id, 'd'); s.stage = 'end'; E.act(s, 'd', { type: 'end' }); s.stage = 'end'; E.act(s, 'c', { type: 'end' }); assert.equal(E.cur(s).id, 'b'); // a player who is out is skipped
 });
 test('an owner can auction a place to the others, and the clock can end it', () => {
-  const s = royal(); own(s, 'a', 6); E.act(s, 'a', { type: 'putup', i: 6 }); assert.throws(() => E.act(s, 'a', { type: 'bid', amt: 60 }), /not in this auction/); assert.throws(() => E.act(s, 'b', { type: 'bid', amt: 49 }), /more than/); assert.throws(() => E.act(s, 'a', { type: 'mortgage', i: 6 }), /auctioned/);
+  const s = game(); own(s, 'a', 6); E.act(s, 'a', { type: 'putup', i: 6 }); assert.throws(() => E.act(s, 'a', { type: 'bid', amt: 60 }), /not in this auction/); assert.throws(() => E.act(s, 'b', { type: 'bid', amt: 49 }), /more than/); assert.throws(() => E.act(s, 'a', { type: 'mortgage', i: 6 }), /auctioned/);
   E.act(s, 'b', { type: 'bid', amt: 70 }); E.expire(s); assert.equal(s.props[6].owner, 'b'); assert.equal(s.players[0].cash, 1570); assert.equal(s.stage, 'roll');
   E.act(s, 'a', { type: 'emote', n: 2 }); own(s, 'a', 8); E.act(s, 'a', { type: 'putup', i: 8 }); E.expire(s); assert.equal(s.props[8].owner, 'a'); assert.equal(s.players[0].cash, 1570);
   assert.equal(E.vault(s), 20580 - 4500);
 });
+const putup = s => { const id = E.cur(s).id, i = E.owned(s, id).find(i => !E.putUpError(s, id, i)); return i === undefined ? null : { type: 'putup', i }; };
 test('800 full random games keep every invariant', () => {
-  for (const mode of ['classic', 'royale']) { let done = 0, turns = 0;
-  for (let g = 0; g < 400; g++) {
-    const r = prng(g + 5), s = game(3 + g % 4, mode);
+  let done = 0, turns = 0;
+  for (let g = 0; g < 800; g++) {
+    const r = prng(g + 5), s = game(3 + g % 4);
     for (let k = 0; k < 6000 && s.phase === 'play'; k++) {
-      const id = s.trade ? s.trade.to : E.waitingOn(s)[0], a = r() < .0005 ? { type: 'leave' } : mode === 'royale' && special(s, r) || bot(s, id, r); if (s.stage === 'auction' && r() < .05) E.expire(s, r); else E.act(s, a.by ?? id, a, r);
+      const id = s.trade ? s.trade.to : E.waitingOn(s)[0], a = r() < .0005 ? { type: 'leave' } : s.stage === 'end' && !s.trade && r() < .03 && putup(s) || bot(s, id, r); if (s.stage === 'auction' && r() < .05) E.expire(s, r); else E.act(s, a.by ?? id, a, r);
       const pr = Object.entries(s.props), h = pr.reduce((n, [, x]) => n + (x.houses < 5 ? x.houses : 0), 0), H = pr.filter(([, x]) => x.houses === 5).length;
       assert.equal(h + s.bank.houses, 32); assert.equal(H + s.bank.hotels, 12); assert.ok(s.bank.houses >= 0 && s.bank.hotels >= 0);
-      for (const p of s.players) assert.ok(Number.isInteger(p.cash) && p.cash >= 0 && p.pos >= 0 && p.pos < 40, `${mode} ${g} ${k} ${JSON.stringify(a)} ${p.id} ${p.cash}`);
+      for (const p of s.players) assert.ok(Number.isInteger(p.cash) && p.cash >= 0 && p.pos >= 0 && p.pos < 40, `${g} ${k} ${JSON.stringify(a)} ${p.id} ${p.cash}`);
       for (const [i, x] of pr) { assert.ok(!E.P(s, x.owner).bankrupt); if (x.houses) { assert.ok(E.ownsGroup(s, x.owner, +i)); const v = groupOf(+i).map(j => s.props[j].houses); assert.ok(Math.max(...v) - Math.min(...v) <= 1); } }
       if (s.phase === 'play') { assert.ok(['roll', 'buy', 'draw', 'auction', 'debt', 'end'].includes(s.stage), s.stage); assert.ok(!E.cur(s).bankrupt || ['auction', 'debt'].includes(s.stage)); }
       for (const d of ['chance', 'chest']) assert.equal(s.decks[d].length + s.players.reduce((n, p) => n + p.free.filter(x => x === d).length, 0), 16);
     }
     if (s.phase === 'over') { done++; turns += s.turnNo; assert.equal(E.alive(s).length, 1); }
   }
-  console.log(`${mode}: finished ${done}/400, average ${Math.round(turns / done)} turns`); assert.ok(done > 300); }
+  console.log(`finished ${done}/800, average ${Math.round(turns / done)} turns`); assert.ok(done > 780);
 });
 test('every card has a picture', async () => { const { ICONS } = await import('../public/icons.js'); for (const c of [...CARDS.chance, ...CARDS.chest]) assert.ok(ICONS[c.art], c.text); });

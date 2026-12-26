@@ -14,13 +14,16 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 - **Card pictures** are drawn in `public/icons.js`; each card in `shared/board.js` names one with `art`.
 - **Six characters:** Salim, Maryam, camel, oryx, leopard, green turtle. Modelled, rigged and animated in Blender.
 
-- **The world** is drawn in code around the Blender models: one noise picture gives every surface its brushwork, moss and cloud shadows, so it stays small enough for phones.
+- **The world** is an open city, not a board on a table: a futuristic Omani bay at dusk, drawn in code around the Blender models so it stays small enough for phones. A smart road shows the way, owned plots glow in their owner's colour, and the glow is added in `public/post.js`.
 
-## Battle royale (the host can choose Classic instead)
-- **Sandstorm:** from round 7 the safe zone shrinks every 5 rounds to 28, 20, 12 and 6 spaces, each inside the last and always shown in advance. Landing outside costs 50, 100, 150, 200, then 100 more every 4 rounds. Corners are shelter.
-- **Supply crates:** one a round, up to 3 on the board. Shield, 4x4, falcon or power cut. Carry 3; after that a crate pays 50. Contents are never sent to phones before pickup.
-- **Duels:** stop on a rival's space, one die each, the loser pays 50.
-- Both modes have timed auctions (25 seconds, 12 after each bid) and let owners auction unbuilt places to the others. 400 random games of each: about 165 turns classic, 100 royale.
+## Turn order
+- Everyone rolls two dice at the start. The highest total is player 1, then 2, 3 and so on; ties roll again among themselves only.
+- The order never changes during a game. Bankrupt players are skipped. The list on screen keeps this order, with each number, whose turn it is and who is next. The same number floats over each character.
+
+## Moves
+- Dice, walking, buying, building, cards, Jail and GO each have their own animation and sound. The camera follows whoever is moving.
+- If moves arrive faster than a phone can show them, it plays them faster rather than skipping them.
+- Auctions are timed (25 seconds, 12 after each bid), and owners can auction unbuilt places to the others. There is no fighting between players.
 
 ## Rules in force
 Buying, compulsory auction on refusal, rent (doubled on a full unbuilt region), even building, 32 houses and 12 hotels, half-price sales, mortgages with 10% interest, trades, doubles roll again, third double goes to jail, three ways out of jail, debts, bankruptcy to a player or the bank, last player standing wins.

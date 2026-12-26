@@ -12,7 +12,7 @@
     "node": ">=22"
   },
   "dependencies": {
-    "@fontsource/el-messiri": "^6.0.0",
+    "@fontsource/readex-pro": "^6.0.0",
     "cannon-es": "^0.20.0",
     "pg": "^8.23.1",
     "qrcode-generator": "^2.0.4",
