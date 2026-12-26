@@ -9,7 +9,7 @@ const int = (n, lo = 0, hi = 1e6) => Number.isInteger(n) && n >= lo && n <= hi;
 const shuffle = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 export const create = code => ({ code, phase: 'lobby', players: [], turn: 0, turnNo: 1, stage: 'lobby', dice: null, doubles: 0, again: false,
-  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, auctionQ: [], trade: null, then: null, resume: null, winner: null, round: 1 });
+  props: {}, decks: {}, bank: { houses: HOUSES, hotels: HOTELS }, debts: [], auction: null, auctionQ: [], trade: null, site: null, then: null, resume: null, winner: null, round: 1 });
 
 export function join(s, id, name) {
   if (s.phase !== 'lobby') fail('That game has already started');
@@ -22,11 +22,11 @@ export function join(s, id, name) {
 
 // ---------- queries, shared with the phone UI ----------
 export const vault = s => Math.max(0, CASH_SUPPLY - s.players.reduce((n, p) => n + p.cash, 0));
-export const worth = (s, id) => P(s, id).cash + owned(s, id).reduce((n, i) => n + (s.props[i].mort ? BOARD[i].mortgage : BOARD[i].price) + s.props[i].houses * (GROUPS[BOARD[i].group]?.house || 0), 0);
+export const worth = (s, id) => P(s, id).cash + owned(s, id).reduce((n, i) => n + (s.props[i].mort ? BOARD[i].mortgage : BOARD[i].price) + paid(s.props[i].houses) * (GROUPS[BOARD[i].group]?.house || 0), 0);
 export function putUpError(s, id, i) {
   if (s.props[i]?.owner !== id) return 'You do not own that';
   if (s.props[i].mort) return 'Lift the mortgage first';
-  if (!tradable(s, i)) return 'Sell the region\'s buildings first';
+  if (!tradable(s, i)) return 'Sell its buildings first';
   return null;
 }
 export const ownsGroup = (s, id, i) => groupOf(i).every(j => s.props[j]?.owner === id);
@@ -39,39 +39,37 @@ export function rent(s, i, { mult = 1, tenfold = false } = {}) {
   if (pr.houses) return sp.rent[pr.houses];
   return sp.rent[0] * (ownsGroup(s, pr.owner, i) ? 2 : 1);
 }
+/** What a place's buildings cost to put up, counted in single payments: three houses, then the hotel. */
+const paid = n => n === 5 ? 4 : n;
+/** One house each time you land on your own place, only there and only on that turn. With three houses, the next landing swaps them for a hotel. */
 export function buildError(s, id, i) {
-  const sp = BOARD[i], pr = s.props[i];
-  if (sp?.type !== 'place' || pr?.owner !== id) return 'You do not own that place';
-  const g = groupOf(i);
-  if (!ownsGroup(s, id, i)) return 'Own the whole region first';
-  if (g.some(j => s.props[j].mort)) return 'Lift the region\'s mortgages first';
+  const pr = s.props[i];
+  if (BOARD[i]?.type !== 'place' || pr?.owner !== id) return 'You do not own that place';
+  if (cur(s).id !== id || s.site !== i || P(s, id).pos !== i) return 'You can only build where you have just landed';
+  if (pr.mort) return 'Lift the mortgage first';
   if (pr.houses >= 5) return 'Already a hotel';
-  if (g.some(j => s.props[j].houses < pr.houses)) return 'Build evenly across the region';
-  if (pr.houses === 4 ? !s.bank.hotels : !s.bank.houses) return pr.houses === 4 ? 'The bank has no hotels left' : 'The bank has no houses left';
-  if (P(s, id).cash < GROUPS[sp.group].house) return 'Not enough cash';
+  if (pr.houses >= 3 ? !s.bank.hotels : !s.bank.houses) return pr.houses >= 3 ? 'The bank has no hotels left' : 'The bank has no houses left';
+  if (P(s, id).cash < GROUPS[BOARD[i].group].house) return 'Not enough cash';
   return null;
 }
-/** Places where this player could put the bank's next house or hotel right now. */
-export const buildable = (s, id, kind, over = 0) => owned(s, id).filter(i => (s.props[i].houses === 4) === (kind === 'hotels') && !buildError(s, id, i) && P(s, id).cash > over);
 export function sellError(s, id, i) {
   const pr = s.props[i];
   if (BOARD[i]?.type !== 'place' || pr?.owner !== id || !pr.houses) return 'Nothing to sell there';
-  if (groupOf(i).some(j => s.props[j].houses > pr.houses)) return 'Sell evenly across the region';
-  if (pr.houses === 5 && s.bank.houses < 4) return 'The bank is short of houses. Sell the whole region instead';
+  if (pr.houses === 5 && s.bank.houses < 3) return 'The bank is short of houses. Sell all the buildings here instead';
   return null;
 }
 export function mortgageError(s, id, i) {
   const pr = s.props[i];
   if (!pr || pr.owner !== id) return 'You do not own that';
   if (pr.mort) return 'Already mortgaged';
-  if (BOARD[i].type === 'place' && groupOf(i).some(j => s.props[j]?.houses)) return 'Sell the region\'s buildings first';
+  if (pr.houses) return 'Sell its buildings first';
   return null;
 }
 export const liftCost = i => Math.ceil(BOARD[i].mortgage * 1.1);
 const interest = i => Math.ceil(BOARD[i].mortgage * .1);
 export const owned = (s, id) => Object.keys(s.props).map(Number).filter(i => s.props[i].owner === id);
-export const canRaise = (s, id) => P(s, id).cash + owned(s, id).reduce((n, i) => n + (s.props[i].mort ? 0 : BOARD[i].mortgage) + s.props[i].houses * (BOARD[i].type === 'place' ? GROUPS[BOARD[i].group].house / 2 : 0), 0);
-export const tradable = (s, i) => BOARD[i].type !== 'place' || !groupOf(i).some(j => s.props[j]?.houses);
+export const canRaise = (s, id) => P(s, id).cash + owned(s, id).reduce((n, i) => n + (s.props[i].mort ? 0 : BOARD[i].mortgage) + paid(s.props[i].houses) * (BOARD[i].type === 'place' ? GROUPS[BOARD[i].group].house / 2 : 0), 0);
+export const tradable = (s, i) => !s.props[i]?.houses;
 export function waitingOn(s) {
   if (s.phase !== 'play') return [];
   if (s.stage === 'auction') return s.auction.in.filter(id => id !== s.auction.by);
@@ -87,7 +85,7 @@ export function tradeError(s, t) {
     if (x.cards > p.free.length) return `${p.name} does not have that card`;
     for (const i of x.props) {
       if (!Number.isInteger(i) || s.props[i]?.owner !== p.id) return `${p.name} no longer owns one of those places`;
-      if (!tradable(s, i)) return 'Sell the region\'s buildings before trading it';
+      if (!tradable(s, i)) return 'Sell the buildings before trading a place';
     }
   };
   const e = side(a, t.give) || side(b, t.get); if (e) return e;
@@ -119,6 +117,7 @@ function land(s, p, ev, opt) {
   if (ownable(sp)) {
     const pr = s.props[sp.i];
     if (!pr) s.stage = 'buy';
+    else if (pr.owner === p.id) s.site = sp.i; // landed on their own place: one building allowed here this turn
     else if (pr.owner !== p.id) {
       if (opt?.tenfold && sp.type === 'util' && !pr.mort) { s.dice = [d6(), d6()]; ev.push({ t: 'roll', p: p.id, d: s.dice, seed: Math.floor(rand() * 2 ** 31) }); }
       const amt = rent(s, sp.i, opt); owe(s, p.id, pr.owner, amt, `rent for ${sp.name}`);
@@ -143,15 +142,14 @@ function drawCard(s, p, ev) {
 }
 function next(s, ev) {
   const was = s.turn; do s.turn = (s.turn + 1) % s.players.length; while (cur(s).bankrupt);
-  s.turnNo++; s.doubles = 0; s.again = false; s.dice = null; s.stage = 'roll'; if (s.turn <= was) s.round++; ev.push({ t: 'turn', p: cur(s).id });
+  s.turnNo++; s.site = null; s.doubles = 0; s.again = false; s.dice = null; s.stage = 'roll'; if (s.turn <= was) s.round++; ev.push({ t: 'turn', p: cur(s).id });
 }
 function openAuction(s, i, ev) { s.auction = { i, bid: 0, by: null, in: alive(s).map(p => p.id) }; s.trade = null; ev.push({ t: 'auction', i }); }
 function putBuilding(s, p, i, cost, ev) {
-  const pr = s.props[i]; p.cash -= cost; if (++pr.houses === 5) { s.bank.hotels--; s.bank.houses += 4; } else s.bank.houses--; ev.push({ t: 'build', p: p.id, i, n: pr.houses, amt: cost });
+  const pr = s.props[i]; p.cash -= cost; s.site = null; if (pr.houses >= 3) { s.bank.hotels--; s.bank.houses += pr.houses; pr.houses = 5; } else { s.bank.houses--; pr.houses++; } ev.push({ t: 'build', p: p.id, i, n: pr.houses, amt: cost });
 }
 function closeAuction(s, ev) {
   const a = s.auction; if (a.in.length > 1 || (a.in.length === 1 && !a.by)) return false;
-  if (a.kind) { s.auction = null; if (a.by) putBuilding(s, P(s, a.by), a.at[a.by], a.bid, ev); return true; }
   if (a.seller) { if (a.by) { P(s, a.by).cash -= a.bid; P(s, a.seller).cash += a.bid; s.props[a.i].owner = a.by; ev.push({ t: 'buy', p: a.by, i: a.i, amt: a.bid, auction: true, from: a.seller }); } else ev.push({ t: 'unsold', i: a.i, from: a.seller }); }
   else if (a.by) { P(s, a.by).cash -= a.bid; s.props[a.i] = { owner: a.by, houses: 0, mort: false }; ev.push({ t: 'buy', p: a.by, i: a.i, amt: a.bid, auction: true }); }
   else ev.push({ t: 'unsold', i: a.i });
@@ -177,7 +175,7 @@ function settle(s, ev) {
     s.stage = s.again ? 'roll' : 'end'; return;
   }
 }
-function sellAll(s, i) { const pr = s.props[i], n = pr.houses; if (!n) return 0; n === 5 ? s.bank.hotels++ : s.bank.houses += n; pr.houses = 0; return n * GROUPS[BOARD[i].group].house / 2; }
+function sellAll(s, i) { const pr = s.props[i], n = pr.houses; if (!n) return 0; n === 5 ? s.bank.hotels++ : s.bank.houses += n; pr.houses = 0; return paid(n) * GROUPS[BOARD[i].group].house / 2; }
 function bankrupt(s, p, to, ev) {
   if (p.id !== cur(s).id && ['roll', 'buy', 'draw', 'end'].includes(s.stage)) s.resume = s.stage;
   const mine = owned(s, p.id); for (const i of mine) p.cash += sellAll(s, i);
@@ -193,7 +191,7 @@ function bankrupt(s, p, to, ev) {
   p.cash = 0; p.free = []; p.jail = 0; p.place = alive(s).length; p.bankrupt = true; ev.push({ t: 'bankrupt', p: p.id, to: c ? c.id : null, place: p.place });
   if (s.trade && [s.trade.from, s.trade.to].includes(p.id)) s.trade = null;
   if (s.auction?.seller === p.id) s.auction = null;
-  if (s.auction) { const a = s.auction; a.in = a.in.filter(x => x !== p.id); if (a.by === p.id) { if (a.kind) s.auction = null; else { a.by = null; a.bid = a.seller ? a.min - 1 : 0; a.in = alive(s).map(q => q.id).filter(q => q !== a.seller); } } }
+  if (s.auction) { const a = s.auction; a.in = a.in.filter(x => x !== p.id); if (a.by === p.id) { a.by = null; a.bid = a.seller ? a.min - 1 : 0; a.in = alive(s).map(q => q.id).filter(q => q !== a.seller); } }
   const left = alive(s);
   if (left.length === 1) { s.phase = 'over'; s.stage = 'over'; s.winner = left[0].id; s.auction = s.trade = null; s.auctionQ = []; s.debts = []; ev.push({ t: 'win', p: left[0].id }); return; }
   if (s.auction) closeAuction(s, ev);
@@ -216,13 +214,12 @@ export function act(s, id, a, rng = Math.random) {
   }
   if (s.phase !== 'play') fail('The game is over');
   if (p.bankrupt) fail('You are out of the game');
-  if (s.auction?.kind && ['sell', 'sellregion', 'mortgage'].includes(a.type)) fail('Wait for the auction to finish');
   const mine = cur(s) === p, need = (...st) => { if (!mine) fail('It is not your turn'); if (!st.includes(s.stage)) fail('You cannot do that now'); };
-  const between = () => { if (!['roll', 'end'].includes(s.stage)) fail('Wait a moment, then try again'); }; // building and lifting are open to everyone between moves
+  const between = () => { if (!['roll', 'end'].includes(s.stage)) fail('Wait a moment, then try again'); }; // lifting is open to everyone between moves
   const i = a.i; if (a.type === 'mortgage' && s.auction?.i === i) fail('That is being auctioned');
   switch (a.type) {
     case 'roll': {
-      need('roll'); s.trade = null;
+      need('roll'); s.trade = s.site = null;
       const d = s.dice = [d6(), d6()], dbl = d[0] === d[1], n = d[0] + d[1];
       ev.push({ t: 'roll', p: id, d, seed: Math.floor(rng() * 2 ** 31) }); s.stage = 'busy'; s.again = false;
       if (p.jail) {
@@ -243,19 +240,14 @@ export function act(s, id, a, rng = Math.random) {
     case 'decline': need('buy'); openAuction(s, p.pos, ev); s.stage = 'auction'; break;
     case 'bid': { const u = s.auction; if (s.stage !== 'auction' || !u.in.includes(id)) fail('You are not in this auction');
       if (u.by === id) fail('You already lead'); if (!int(a.amt, 1) || a.amt <= u.bid) fail(`Bid more than ${u.bid}`); if (a.amt > p.cash) fail('Not enough cash');
-      if (u.kind) { const l = buildable(s, id, u.kind); u.at[id] = l.includes(i) ? i : l.at(-1); }
       u.bid = a.amt; u.by = id; ev.push({ t: 'bid', p: id, amt: a.amt }); if (closeAuction(s, ev)) settle(s, ev); break; }
     case 'pass': { const u = s.auction; if (s.stage !== 'auction' || !u.in.includes(id)) fail('You are not in this auction'); if (u.by === id) fail('You have the top bid');
       u.in = u.in.filter(x => x !== id); if (closeAuction(s, ev)) settle(s, ev); break; }
     case 'end': need('end'); s.trade = null; next(s, ev); break;
-    case 'build': { between(); const e = buildError(s, id, i); if (e) fail(e); const cost = GROUPS[BOARD[i].group].house, kind = s.props[i].houses === 4 ? 'hotels' : 'houses';
-      const rivals = s.bank[kind] === 1 ? alive(s).filter(q => q !== p && buildable(s, q.id, kind, cost).length) : [];
-      if (!rivals.length) { putBuilding(s, p, i, cost, ev); break; }
-      s.resume = s.stage; s.stage = 'auction'; s.trade = null; s.auction = { i, kind, at: { [id]: i }, bid: cost, by: id, in: [id, ...rivals.map(q => q.id)] }; ev.push({ t: 'auction', i, kind, p: id }); break; }
+    case 'build': { need('roll', 'end'); const e = buildError(s, id, i); if (e) fail(e); putBuilding(s, p, i, GROUPS[BOARD[i].group].house, ev); break; }
     case 'sell': { const e = sellError(s, id, i); if (e) fail(e); const pr = s.props[i];
-      p.cash += GROUPS[BOARD[i].group].house / 2; if (pr.houses-- === 5) { s.bank.hotels++; s.bank.houses -= 4; } else s.bank.houses++; ev.push({ t: 'sell', p: id, i, n: pr.houses }); break; }
-    case 'sellregion': { if (BOARD[i]?.type !== 'place' || !ownsGroup(s, id, i)) fail('Nothing to sell there'); const got = groupOf(i).reduce((n, j) => n + sellAll(s, j), 0); if (!got) fail('Nothing to sell there');
-      p.cash += got; ev.push({ t: 'sell', p: id, i, n: 0 }); break; }
+      p.cash += GROUPS[BOARD[i].group].house / 2; if (pr.houses === 5) { pr.houses = 3; s.bank.hotels++; s.bank.houses -= 3; } else { pr.houses--; s.bank.houses++; } ev.push({ t: 'sell', p: id, i, n: pr.houses }); break; }
+    case 'sellall': { if (s.props[i]?.owner !== id || !s.props[i].houses) fail('Nothing to sell there'); p.cash += sellAll(s, i); ev.push({ t: 'sell', p: id, i, n: 0 }); break; }
     case 'putup': { if (!mine) fail('Sell on your own turn'); if (!['roll', 'end', 'buy', 'debt'].includes(s.stage) || s.stage === 'debt' && s.debts[0].from !== id) fail('Wait a moment, then try again'); const e = putUpError(s, id, i); if (e) fail(e); const min = BOARD[i].mortgage;
       if (s.stage !== 'debt') s.resume = s.stage; s.stage = 'auction'; s.trade = null; s.auction = { i, bid: min - 1, min, by: null, seller: id, in: alive(s).filter(q => q !== p).map(q => q.id) }; ev.push({ t: 'auction', i, p: id, seller: id }); break; }
     case 'mortgage': { const e = mortgageError(s, id, i); if (e) fail(e); s.props[i].mort = true; p.cash += BOARD[i].mortgage; ev.push({ t: 'mortgage', p: id, i }); break; }
@@ -285,7 +277,7 @@ export function autoMove(s, id) {
   if (!waitingOn(s).includes(id)) return null;
   if (s.stage === 'debt') {
     const list = owned(s, id), sell = list.find(i => !sellError(s, id, i)); if (sell !== undefined) return { type: 'sell', i: sell };
-    const built = list.find(i => s.props[i].houses); if (built !== undefined) return { type: 'sellregion', i: built };
+    const built = list.find(i => s.props[i].houses); if (built !== undefined) return { type: 'sellall', i: built };
     const m = list.find(i => !mortgageError(s, id, i)); return m !== undefined ? { type: 'mortgage', i: m } : { type: 'bankrupt' };
   }
   return { type: { roll: 'roll', draw: 'draw', buy: 'decline', auction: 'pass', end: 'end' }[s.stage] };

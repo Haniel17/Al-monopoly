@@ -2,7 +2,7 @@ import http from 'node:http'; import fs from 'node:fs'; import path from 'node:p
 import { openRooms } from './server/rooms.js'; import { memoryStore, postgresStore } from './server/store.js';
 
 const ROOT = import.meta.dirname, PORT = +process.env.PORT || 4180, HOST = process.env.HOST || '0.0.0.0';
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.glb': 'model/gltf-binary', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const MOUNT = { '/shared/': 'shared', '/vendor/three/': 'node_modules/three', '/vendor/cannon/': 'node_modules/cannon-es/dist', '/vendor/qr/': 'node_modules/qrcode-generator/dist', '/vendor/font/': 'node_modules/@fontsource/readex-pro' };
 const lan = () => Object.entries(os.networkInterfaces()).flatMap(([n, a]) => a.filter(x => x.family === 'IPv4' && !x.internal && !/^(utun|bridge|docker|vbox|vmnet)/.test(n)).map(x => x.address));
 const cache = new Map();
@@ -26,7 +26,7 @@ const server = http.createServer((req, res) => {
 openRooms(server, process.env.DATABASE_URL ? await postgresStore(process.env.DATABASE_URL) : memoryStore(), '/api/play');
 server.on('error', e => { console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is busy. Try: PORT=${PORT + 1} npm start` : e.message); process.exit(1); });
 server.listen(PORT, HOST, () => {
-  console.log(`\n  Al Monopoly is ready.\n\n  This computer:  http://localhost:${PORT}`);
+  console.log(`\n  Omani Monopoly is ready.\n\n  This computer:  http://localhost:${PORT}`);
   if (HOST === '0.0.0.0') for (const a of lan()) console.log(`  Phones:         http://${a}:${PORT}`);
   console.log('\n  Keep this window open while you play. Press Ctrl+C to stop.\n');
 });

@@ -1,10 +1,14 @@
-# Al Monopoly (المونوبولي)
+<img src="docs/brand/logo-1024.png" width="140" alt="">
 
-A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. The classic rules, played in an open world: a bay city modelled on Muscat, with white houses under bare brown mountains, a corniche, forts, palms and real traffic in clear daylight. Everyone rolls once at the start to set the turn order, and it stays the same all game.
+# Omani Monopoly (المونوبولي العُماني)
+
+A 3D property-trading game set in Oman, for 3 to 6 people, each on their own phone held sideways. Classic board-game rules, except that you build one house each time you land on your own place. Played in an open world: a bay city modelled on Muscat, with white houses under bare brown mountains, a corniche, forts, palms and real traffic in clear daylight. Everyone rolls once at the start to set the turn order, and it stays the same all game.
 
 ## Play
 
 Open the site, start a game, and share the 4 letters or the QR code.
+
+To put it on a phone: on Android press Install the app on the start screen; on iPhone open the site in Safari, press Share, then Add to Home Screen.
 
 To run it yourself: `npm install`, then `npm start`, and open one of the addresses it prints. Three tabs on one computer make three players.
 
@@ -31,6 +35,7 @@ To run it yourself: `npm install`, then `npm start`, and open one of the address
 | Coins, confetti, dust, labels, bubbles | `public/fx.js` |
 | Light and final colour | `public/post.js` |
 | Screens and buttons | `public/app.js`, `public/style.css` |
+| Logo and app icons | `blender/logo.py`, `public/icons/`, `public/manifest.webmanifest` |
 | Buildings and characters | `blender/`, rebuilt with `blender/build.sh` (Blender 5.2) |
 
 Tests: `npm test`. Set `TEST_DATABASE_URL` to a scratch Postgres to include the test with two servers. Design notes: `docs/design.md`.

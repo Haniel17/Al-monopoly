@@ -1,4 +1,4 @@
-# Al Monopoly: design
+# Omani Monopoly: design
 
 An original Omani property-trading game for 3-6 people, played in phone browsers in landscape.
 
@@ -7,7 +7,7 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 - **Server decides everything.** It rolls the dice, shuffles cards and holds the money. Phones only send requests and animate the results.
 - **40 spaces on the classic layout, with classic prices, rents and building costs.** Omani names: 22 places in 8 regions (2-3-3-3-3-3-3-2), 4 Indian Schools, 2 utilities, 6 card spaces, 2 fees, 4 corners.
 - **Chance and Community Chest:** two decks of 16, shuffled for each game. The player taps to draw the top card, which then goes to the bottom. Classic effects, original wording.
-- **Last house or hotel:** auctioned when another player could also build it.
+- **Building is our own rule, not the classic one:** you may add one building only on your own place, when you land on it. First, second, third house, then the three houses are swapped for a hotel. No full region is needed.
 - **Every space has a 3D model.** A road runs round the board; characters walk it space by space. The Grand Mosque and Al Alam Palace are scenery, never bought.
 - **Royal Opera House** stands on Al Qurum, in the Muscat region.
 - **Malls:** Oman Avenues Mall and Mall of Oman, modelled from photos, form the Muscat Shopping set with Muttrah.
@@ -26,7 +26,7 @@ An original Omani property-trading game for 3-6 people, played in phone browsers
 - Auctions are timed (25 seconds, 12 after each bid), and owners can auction unbuilt places to the others. There is no fighting between players.
 
 ## Rules in force
-Buying, compulsory auction on refusal, rent (doubled on a full unbuilt region), even building, 32 houses and 12 hotels, half-price sales, mortgages with 10% interest, trades, doubles roll again, third double goes to jail, three ways out of jail, debts, bankruptcy to a player or the bank, last player standing wins.
+Buying, compulsory auction on refusal, rent (doubled on a full unbuilt region), one building per landing on your own place, 32 houses and 12 hotels, half-price sales, mortgages with 10% interest, trades, doubles roll again, third double goes to jail, three ways out of jail, debts, bankruptcy to a player or the bank, last player standing wins.
 
 ## Not included
 Accounts, chat, computer opponents.

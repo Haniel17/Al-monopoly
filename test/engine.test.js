@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { BOARD, CARDS, GROUPS, groupOf, ownable } from '../shared/board.js';
+import { BOARD, CARDS, GROUPS, ownable } from '../shared/board.js';
 import * as E from '../shared/engine.js';
 const prng = n => () => { n |= 0; n = n + 0x6D2B79F5 | 0; let t = Math.imul(n ^ n >>> 15, 1 | n); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 2 ** 32; };
 const dice = (...d) => { const q = d.map(n => (n - .5) / 6); return () => q.length ? q.shift() : .5; };
@@ -35,9 +35,15 @@ test('the utility card rolls again and charges ten times that roll', () => {
   const s = game(); own(s, 'b', 12); s.decks.chance = [CARDS.chance.findIndex(c => c.near === 'util')]; const ev = E.act(s, 'a', { type: 'roll' }, dice(3, 4)); assert.equal(s.stage, 'draw'); assert.equal(s.players[0].cash, 1500); assert.throws(() => E.act(s, 'b', { type: 'draw' }), /not your turn/); ev.push(...E.act(s, 'a', { type: 'draw' }, dice(5, 6)));
   assert.equal(s.players[0].pos, 12); assert.equal(ev.filter(e => e.t === 'roll').length, 2); assert.equal(s.players[0].cash, 1500 - 110); assert.equal(s.players[1].cash, 1610);
 });
-test('building is open to owners between moves, not during an auction', () => {
-  const s = game(); own(s, 'b', 1, 3); E.act(s, 'b', { type: 'build', i: 1 }); assert.equal(s.props[1].houses, 1);
-  E.act(s, 'a', { type: 'roll' }, dice(2, 4)); E.act(s, 'a', { type: 'decline' }); assert.throws(() => E.act(s, 'b', { type: 'build', i: 3 }), /Wait/);
+test('one house for each landing on your own place, then three houses become a hotel', () => {
+  const s = game(), p = s.players[0], land = () => { s.turn = 0; s.stage = 'roll'; s.doubles = 0; p.pos = 1; E.act(s, 'a', { type: 'roll' }, dice(2, 3)); }, build = i => E.act(s, 'a', { type: 'build', i });
+  land(); E.act(s, 'a', { type: 'buy' }); assert.throws(() => build(6), /just landed/); // not on the turn it is bought
+  for (const n of [1, 2, 3, 5]) { land(); const cash = p.cash; assert.throws(() => E.act(s, 'b', { type: 'build', i: 6 }), /not your turn/); build(6); assert.equal(s.props[6].houses, n); assert.equal(p.cash, cash - 50); assert.throws(() => build(6), /just landed/); }
+  assert.deepEqual(s.bank, { houses: 32, hotels: 11 }); assert.equal(E.rent(s, 6), BOARD[6].rent[5]); land(); assert.throws(() => build(6), /hotel/);
+});
+test('no building anywhere else on the map, or after moving on', () => {
+  const s = game(); own(s, 'a', 6, 8, 9); assert.throws(() => E.act(s, 'a', { type: 'build', i: 8 }), /just landed/); E.act(s, 'a', { type: 'roll' }, dice(3, 3)); assert.equal(s.stage, 'roll'); assert.throws(() => E.act(s, 'a', { type: 'build', i: 8 }), /just landed/);
+  const t = structuredClone(s); E.act(s, 'a', { type: 'build', i: 6 }); assert.equal(s.props[6].houses, 1); E.act(t, 'a', { type: 'roll' }, dice(1, 2)); assert.throws(() => E.act(t, 'a', { type: 'build', i: 6 }), /just landed/);
 });
 test('three spaces back from the last Chance lands on Community Chest and draws again', () => {
   const s = game(); s.players[0].pos = 33; s.decks.chance = [CARDS.chance.findIndex(c => c.back)]; s.decks.chest = [CARDS.chest.findIndex(c => c.cash === 200)];
@@ -47,13 +53,6 @@ test('a drawn card goes to the bottom and the shuffle differs between games', ()
   const s = game(), top = s.decks.chance[0]; s.players[0].pos = 4; E.act(s, 'a', { type: 'roll' }, dice(1, 2)); E.act(s, 'a', { type: 'draw' });
   if (!CARDS.chance[top].free) assert.equal(s.decks.chance.at(-1), top);
   const start = n => { const g = E.create('T'); for (const x of 'abc') E.join(g, x, x); E.act(g, 'a', { type: 'start' }, prng(n)); return g.decks.chance.join(); }; assert.equal(new Set([1, 2, 3, 4, 5].map(start)).size, 5);
-});
-test('the bank\'s last house is auctioned when two players want it', () => {
-  const s = game(); own(s, 'a', 1, 3); own(s, 'b', 37, 39); s.bank.houses = 1; E.act(s, 'a', { type: 'build', i: 1 }); assert.equal(s.stage, 'auction'); assert.deepEqual([s.auction.bid, s.auction.by, s.auction.in.length], [50, 'a', 2]);
-  assert.throws(() => E.act(s, 'b', { type: 'mortgage', i: 37 }), /Wait/); assert.throws(() => E.act(s, 'c', { type: 'bid', amt: 90 }), /not in/);
-  E.act(s, 'b', { type: 'bid', amt: 210, i: 39 }); E.act(s, 'a', { type: 'pass' }); assert.equal(s.props[39].houses, 1); assert.equal(s.props[1].houses, 0); assert.equal(s.players[1].cash, 1290); assert.equal(s.bank.houses, 0); assert.equal(s.stage, 'roll'); assert.equal(E.cur(s).id, 'a');
-  const t = game(); own(t, 'a', 1, 3); t.bank.houses = 1; E.act(t, 'a', { type: 'build', i: 1 }); assert.equal(t.props[1].houses, 1);
-  const u = game(); own(u, 'a', 1, 3); own(u, 'b', 37, 39); u.bank.houses = 1; E.act(u, 'a', { type: 'build', i: 1 }); E.act(u, 'a', { type: 'leave' }); assert.equal(u.props[1]?.houses ?? 0, 0); assert.equal(u.bank.houses, 1);
 });
 test('passing GO pays', () => { const s = game(); s.players[0].pos = 38; E.act(s, 'a', { type: 'roll' }, dice(1, 2)); assert.equal(s.players[0].cash, 1700); });
 test('doubles roll again, third goes to jail', () => {
@@ -71,10 +70,10 @@ test('refusing opens an auction everyone can win', () => {
   const s = game(); E.act(s, 'a', { type: 'roll' }, dice(2, 3)); E.act(s, 'a', { type: 'decline' }); E.act(s, 'b', { type: 'bid', amt: 10 }); assert.throws(() => E.act(s, 'c', { type: 'bid', amt: 10 }), /more than/);
   assert.throws(() => E.act(s, 'c', { type: 'bid', amt: 10.5 })); E.act(s, 'a', { type: 'bid', amt: 11 }); E.act(s, 'c', { type: 'pass' }); E.act(s, 'b', { type: 'pass' }); assert.equal(s.props[5].owner, 'a'); assert.equal(s.players[0].cash, 1489); assert.equal(s.stage, 'end');
 });
-test('even building, stock and hotel exchange', () => {
-  const s = game(); own(s, 'a', 1, 3); E.act(s, 'a', { type: 'build', i: 1 }); assert.throws(() => E.act(s, 'a', { type: 'build', i: 1 }), /evenly/); assert.throws(() => E.act(s, 'a', { type: 'mortgage', i: 3 }), /buildings/);
-  for (let k = 0; k < 9; k++) E.act(s, 'a', { type: 'build', i: k % 2 ? 1 : 3 }); assert.deepEqual(s.bank, { houses: 32, hotels: 10 }); assert.throws(() => E.act(s, 'a', { type: 'build', i: 1 }), /hotel/);
-  s.bank.houses = 3; assert.throws(() => E.act(s, 'a', { type: 'sell', i: 1 }), /whole region/); const c = s.players[0].cash; E.act(s, 'a', { type: 'sellregion', i: 1 }); assert.equal(s.players[0].cash, c + 250); assert.equal(s.bank.hotels, 12);
+test('selling buildings: a hotel goes back to three houses, or all at once when the bank is short', () => {
+  const s = game(), p = s.players[0]; own(s, 'a', 1, 3); s.props[1].houses = 5; s.bank = { houses: 32, hotels: 11 }; assert.throws(() => E.act(s, 'a', { type: 'mortgage', i: 1 }), /buildings/); E.act(s, 'a', { type: 'mortgage', i: 3 });
+  assert.equal(E.canRaise(s, 'a'), p.cash + 100 + 30); E.act(s, 'a', { type: 'sell', i: 1 }); assert.equal(s.props[1].houses, 3); assert.deepEqual(s.bank, { houses: 29, hotels: 12 });
+  s.props[1].houses = 5; s.bank = { houses: 2, hotels: 11 }; assert.throws(() => E.act(s, 'a', { type: 'sell', i: 1 }), /all/); const c = p.cash; E.act(s, 'a', { type: 'sellall', i: 1 }); assert.equal(p.cash, c + 100); assert.equal(s.bank.hotels, 12);
 });
 test('trade moves everything once and charges mortgage interest', () => {
   const s = game(); own(s, 'a', 1); own(s, 'b', 5); s.props[5].mort = true; const none = { cash: 0, cards: 0, props: [] };
@@ -130,7 +129,7 @@ test('800 full random games keep every invariant', () => {
       const pr = Object.entries(s.props), h = pr.reduce((n, [, x]) => n + (x.houses < 5 ? x.houses : 0), 0), H = pr.filter(([, x]) => x.houses === 5).length;
       assert.equal(h + s.bank.houses, 32); assert.equal(H + s.bank.hotels, 12); assert.ok(s.bank.houses >= 0 && s.bank.hotels >= 0);
       for (const p of s.players) assert.ok(Number.isInteger(p.cash) && p.cash >= 0 && p.pos >= 0 && p.pos < 40, `${g} ${k} ${JSON.stringify(a)} ${p.id} ${p.cash}`);
-      for (const [i, x] of pr) { assert.ok(!E.P(s, x.owner).bankrupt); if (x.houses) { assert.ok(E.ownsGroup(s, x.owner, +i)); const v = groupOf(+i).map(j => s.props[j].houses); assert.ok(Math.max(...v) - Math.min(...v) <= 1); } }
+      for (const [i, x] of pr) { assert.ok(!E.P(s, x.owner).bankrupt); assert.ok([0, 1, 2, 3, 5].includes(x.houses)); if (x.houses) assert.ok(!x.mort && BOARD[i].type === 'place'); }
       if (s.phase === 'play') { assert.ok(['roll', 'buy', 'draw', 'auction', 'debt', 'end'].includes(s.stage), s.stage); assert.ok(!E.cur(s).bankrupt || ['auction', 'debt'].includes(s.stage)); }
       for (const d of ['chance', 'chest']) assert.equal(s.decks[d].length + s.players.reduce((n, p) => n + p.free.filter(x => x === d).length, 0), 16);
     }
